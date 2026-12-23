@@ -137,9 +137,9 @@
   .panel .btn.ghost { margin-top: 8px; }
 
   /* Floating question card + bottom answer bar */
-  .playing .brand { display: none; }
+  .playing .brand { top: 6px; } .playing .brand .title { font-size: clamp(34px, 5vw, 54px); }
   .hud .box { background: rgba(10,20,15,0.78); border: 2px solid #2c4639; padding: 6px 12px; min-width: 120px; box-shadow: 3px 3px 0 var(--shadow); }
-  .hud .center { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); text-align: center; }
+  .hud .center { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); text-align: center; }
   .pips { display: flex; gap: 4px; justify-content: center; }
   .pips i { width: 16px; height: 16px; background: rgba(10,20,15,0.8); border: 2px solid #2c4639; display: block; }
   .pips i.cur { background: var(--sun); border-color: #fff; animation: blink 0.8s steps(2) infinite; }
@@ -147,7 +147,7 @@
   .pips i.s4 { background: #7fd6e0; } .pips i.s5 { background: #ffd27a; border-color: #e0513f; }
   @keyframes blink { 50% { opacity: 0.45; } }
   .plbl { font-size: 15px; letter-spacing: 4px; margin-top: 4px; text-shadow: 2px 2px 0 rgba(0,0,0,0.5); }
-  .qcard { position: absolute; z-index: 3; left: 50%; top: 104px; transform: translateX(-50%); width: min(640px, 92%);
+  .qcard { position: absolute; z-index: 3; left: 50%; top: 128px; transform: translateX(-50%); width: min(640px, 92%);
     background: rgba(10,20,15,0.9); border: 3px solid #2c4639; outline: 3px solid rgba(10,20,15,0.9); outline-offset: 3px;
     box-shadow: 8px 8px 0 rgba(0,0,0,0.35); padding: 16px 22px 14px; }
   .qcard::before { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -174,10 +174,10 @@
   #nextBtn { flex: 1; }
   .inwrap:has(.typed.hidden) { display: none; }
   @media (max-width: 559px) {
-    .playing .hud { top: 0; }
+    .playing .brand .title { font-size: 40px; }
     .hud .box { min-width: 0; padding: 4px 8px; } .hud .val { font-size: 22px; } .hud .mini { font-size: 13px; }
-    .hud .center { top: 78px; } .pips i { width: 10px; height: 10px; border-width: 1px; } .plbl { font-size: 12px; letter-spacing: 2px; }
-    .qcard { top: 116px; padding: 12px 14px 10px; } .qlabel { font-size: 15px; letter-spacing: 4px; }
+    .hud .center { top: 76px; } .pips i { width: 10px; height: 10px; border-width: 1px; } .plbl { font-size: 12px; letter-spacing: 2px; }
+    .qcard { top: 182px; padding: 12px 14px 10px; } .qlabel { font-size: 15px; letter-spacing: 4px; }
     .qcard .question { font-size: 30px; } .qcard .feedback { font-size: 17px; }
     .ring { width: 54px; height: 54px; } .ring span { font-size: 24px; }
     .caption .typed { font-size: 22px; padding: 8px 10px; } .caption .btn { font-size: 22px; padding: 10px 12px; }
@@ -193,9 +193,10 @@
   @media (max-width: 559px) { .shop { grid-template-columns: 1fr 1fr; } }
 
   /* Burger + menu */
-  .leftcol { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  .burger { position: absolute; z-index: 5; left: 16px; top: 100px; width: 48px; height: 40px; background: rgba(10,20,15,0.78); border: 2px solid #2c4639; box-shadow: 3px 3px 0 var(--shadow);
+  .leftcol { display: flex; flex-direction: row; gap: 8px; align-items: stretch; }
+  .burger { pointer-events: auto; flex: none; width: 48px; background: rgba(10,20,15,0.78); border: 2px solid #2c4639; box-shadow: 3px 3px 0 var(--shadow);
     display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 11px; cursor: pointer; }
+  .burger:hover { border-color: var(--edge); }
   .burger i { display: block; height: 4px; background: var(--edge); }
   .menu { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5,10,8,0.55); }
   .mpanel { width: min(560px, 100%); max-height: calc(100% - 20px); overflow-y: auto; background: rgba(12,24,18,0.97); border: 3px solid #2c4639;
@@ -222,7 +223,7 @@
   .toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px dashed #2c4639; font-size: 20px; cursor: pointer; }
   .toggle input { width: 22px; height: 22px; accent-color: #ffd27a; }
   .mtext { font-size: 19px; line-height: 1.3; }
-  @media (max-width: 559px) { .mtitle { font-size: 44px; } .mtile span { font-size: 16px; letter-spacing: 2px; } .burger { width: 42px; height: 36px; padding: 0 9px; left: 12px; top: 140px; } .playing .burger { top: 74px; } }
+  @media (max-width: 559px) { .mtitle { font-size: 44px; } .mtile span { font-size: 16px; letter-spacing: 2px; } .burger { width: 40px; padding: 0 9px; gap: 4px; } .leftcol { gap: 6px; } }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -236,14 +237,15 @@
   .caption { padding-top: 40px; background: linear-gradient(to top, rgba(8,18,12,0.95) 65%, rgba(8,18,12,0)); }
   .caption { padding-left: max(14px, calc((100% - 760px) / 2)); padding-right: max(14px, calc((100% - 760px) / 2));
     padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-  .hud { padding: 12px 16px; }
+  .hud { padding: 12px 16px; z-index: 5; }
+  .overlay { padding-top: 104px; }
   .hud .mid { display: none !important; }
   .hud .mid-old { position: absolute; left: 0; right: 0; top: 118px; text-align: center; color: #fff; }
   #nextBtn { flex: 1; }
   .inwrap:has(.typed.hidden) { display: none; }
   .toast { top: 120px; }
   @media (max-width: 559px) {
-    .hud { top: 70px; padding: 4px 12px; } .hud .mid { display: none; } .toast { top: 160px; }
+    .hud { top: 70px; padding: 4px 12px; } .overlay { padding-top: 150px; padding-bottom: 10px; } .hud .mid { display: none; } .toast { top: 160px; }
     .panel { padding: 12px; } .panel h2 { font-size: 28px; } .big { font-size: 48px; } .rules { font-size: 17px; }
   }
 </style>
@@ -258,7 +260,7 @@
     </header>
 
     <div class="hud" id="hud">
-      <div class="leftcol"><div class="box"><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
+      <div class="leftcol"><button class="burger" id="burger" aria-label="Open menu"><i></i><i></i><i></i></button><div class="box"><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
         <div class="mini"><span id="pct">0</span>% · 🪙 <span id="coins">0</span></div></div></div>
       <div class="mid" id="stageName">FOREST EDGE</div>
       <div class="center hidden" id="progress"><div class="pips" id="pips"></div><div class="plbl">PROMPT <span id="qnum2">1</span> OF <span id="qtotal2">12</span></div></div>
@@ -266,7 +268,6 @@
         <div class="mini">BEST <span id="bestChip">—</span></div></div>
     </div>
 
-    <button class="burger" id="burger" aria-label="Open menu"><i></i><i></i><i></i></button>
     <div class="toast" id="toast"></div>
     <div class="banner" id="banner"></div>
     <div class="points" id="points"></div>
@@ -848,7 +849,7 @@ function markDone(part) { try { const d = doneToday(); if (!d.includes(part)) d.
 function nextPart() { const d = doneToday(); return !d.includes(1) ? 1 : !d.includes(2) ? 2 : 0; }
 function refreshStartButton() {
   const n = nextPart(), btn = $("startBtn");
-  btn.textContent = n === 1 ? "▶ TODAY'S TRAIL ◀" : n === 2 ? "▶ TODAY'S TRAIL 2 ◀" : "✔ DONE FOR TODAY · PLAY AGAIN";
+  btn.textContent = n === 1 ? "▶ TODAY'S TRAIL" : n === 2 ? "▶ TODAY'S TRAIL 2" : "✔ DONE FOR TODAY · PLAY AGAIN";
 }
 
 /* ---------- Game state ---------- */
