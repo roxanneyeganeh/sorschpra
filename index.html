@@ -201,7 +201,7 @@
         </div>
         -->
         <button class="btn wide" id="startBtn">▶ BEGIN HIKE ◀</button>
-        <div class="tag" style="margin-top:8px">trail #001 · 8 prompts · think off the beaten path</div>
+        <div class="tag" style="margin-top:8px">trail #<span id="trailNo">1</span> · 12 prompts · think off the beaten path</div>
       </div>
     </div>
 
@@ -224,19 +224,9 @@
 
 <script>
 /* ---------- Questions (placeholder set) ---------- */
-const QUESTIONS = [
-  { q: "Name a body part with only three letters", list: "arm:1,leg:1,eye:1,ear:1,lip:1,toe:2,hip:2,jaw:2,gum:3,rib:3,gut:3,lid:4,pec:4,ab:5,bum:3,lap:5,tum:4,nan:0" },
-  { q: "Name an animal with stripes", list: "zebra:1,tiger:1,bee:2,bumblebee:2,wasp:2,skunk:2,tabby cat:2,raccoon:3,chipmunk:3,badger:3,hornet:3,clownfish:3,angelfish:3,okapi:4,ring tailed lemur:4,lemur:4,striped hyena:4,coral snake:4,king snake:4,tiger shark:4,lionfish:4,zebrafish:4,bongo:5,numbat:5,thylacine:5,tasmanian tiger:5,quagga:5,zebra duiker:5,zebra shark:5,sea krait:5" },
-  { q: "Name a fruit that's also a colour", list: "orange:1,lime:2,peach:2,cherry:2,plum:3,lemon:3,apricot:3,olive:3,mango:4,avocado:4,raspberry:4,strawberry:4,tangerine:4,cranberry:4,grapefruit:5,watermelon:5,banana:5,blackberry:5,mulberry:5,damson:5,persimmon:5,pistachio:5" },
-  { q: "Name a country with a coastline that isn't an island", list: "usa:1,united states:1,america:1,france:1,spain:1,italy:1,germany:1,china:1,india:1,brazil:1,mexico:1,canada:1,russia:1,portugal:1,argentina:2,chile:2,peru:2,colombia:2,egypt:2,south africa:2,turkey:2,greece:2,norway:2,sweden:2,netherlands:2,belgium:2,poland:2,israel:2,vietnam:2,thailand:2,south korea:2,saudi arabia:2,nigeria:2,kenya:2,morocco:2,venezuela:2,ecuador:3,uruguay:3,finland:3,denmark:3,croatia:3,romania:3,bulgaria:3,ukraine:3,estonia:3,latvia:3,lithuania:3,iran:3,pakistan:3,bangladesh:3,myanmar:3,cambodia:3,malaysia:3,oman:3,yemen:3,ghana:3,senegal:3,angola:3,mozambique:3,tanzania:3,somalia:3,algeria:3,tunisia:3,libya:3,namibia:3,panama:3,costa rica:3,guatemala:3,honduras:3,nicaragua:3,el salvador:3,north korea:3,syria:3,lebanon:3,uae:3,united arab emirates:3,slovenia:4,montenegro:4,albania:4,georgia:4,qatar:4,kuwait:4,iraq:4,jordan:4,eritrea:4,djibouti:4,sudan:4,mauritania:4,gambia:4,guinea:4,guinea bissau:4,sierra leone:4,liberia:4,ivory coast:4,cote d ivoire:4,togo:4,benin:4,cameroon:4,gabon:4,equatorial guinea:4,congo:4,belize:4,guyana:4,suriname:4,monaco:5,bosnia:5,bosnia and herzegovina:5,drc:5,democratic republic of the congo:5" },
-  { q: "Name a film with 'girl' in the title", list: "gone girl:1,mean girls:1,the girl with the dragon tattoo:1,girl with the dragon tattoo:1,the girl on the train:2,girl on the train:2,girl interrupted:2,girl with a pearl earring:2,the danish girl:2,dreamgirls:2,my girl:2,the girl next door:2,girls trip:3,funny girl:3,uptown girls:3,lars and the real girl:3,the other boleyn girl:3,calendar girls:3,the girl in the spider s web:3,supergirl:3,the goodbye girl:4,material girls:4,the girl who played with fire:4,the girl who kicked the hornet s nest:4,the girl with all the gifts:4,girls just want to have fun:4,girlfight:4,valley girl:4,shopgirl:4,bad girls:4,cover girl:5,girl crazy:5,girlhood:5,a girl walks home alone at night:5" },
-  { q: "Name a word with a double Z in it", list: "pizza:1,buzz:1,jazz:1,fizz:1,puzzle:1,dizzy:2,fuzzy:2,drizzle:2,sizzle:2,blizzard:2,nozzle:3,muzzle:3,grizzly:3,guzzle:3,nuzzle:3,jacuzzi:3,mozzarella:3,dazzle:3,frazzled:4,embezzle:4,mezzanine:4,paparazzi:4,piazza:4,bedazzle:4,quizzical:4,buzzard:4,razzle:4,fizzle:4,pizzazz:5,razzmatazz:5,intermezzo:5,schnozz:5,palazzo:5,mezzo:5,scuzzy:5,izzat:5" },
-  { q: "Name a country that borders only one other country", list: "portugal:1,canada:1,ireland:2,denmark:2,south korea:2,uk:2,united kingdom:2,haiti:3,dominican republic:3,monaco:3,lesotho:4,vatican city:4,vatican:4,san marino:4,gambia:4,qatar:4,brunei:5,east timor:5,timor leste:5,papua new guinea:5" },
-  { q: "Name a country whose capital isn't its biggest city", list: "australia:1,usa:1,united states:1,america:1,canada:2,brazil:2,turkey:2,switzerland:3,new zealand:3,india:3,china:3,nigeria:3,pakistan:3,south africa:3,morocco:4,vietnam:4,tanzania:4,ivory coast:4,cote d ivoire:4,myanmar:4,kazakhstan:4,bolivia:4,ecuador:4,belize:5,benin:5,burundi:5,sri lanka:5,palau:5,liechtenstein:5,malta:5" }
-].map(q => ({ ...q, answers: q.list.split(",").map(x => { const [a, s] = x.split(":"); return { a, s: +s }; }).filter(x => x.s > 0) }));
 
-const GOAL = 100, LIMIT_MS = 20000, PER_ROUND = 8, TRAIL_M = 1200;
-const STEPS = [0, 5, 8, 11, 14, 17];
+const GOAL = 100, LIMIT_MS = 20000, PER_ROUND = 12, TRAIL_M = 1200;
+const STEPS = [0, 3, 5, 7, 9, 11];
 const POINTS = [0, 10, 25, 50, 75, 100];                // points by answer strength 0-5
 let pendingPts = null;                       // steps by answer strength 0-5
 const LABELS = ["OFF TRAIL", "STROLLER", "RAMBLER", "TREKKER", "PATHFINDER", "MOUNTAINEER"];
@@ -477,7 +467,7 @@ function render(t) {
   coins.forEach(c => {
     const rz = c.z - travel;
     if (!c.got && rz < 0.95 && rz > 0) {
-      c.got = true; coinCount++; score += 5; $("score").textContent = score; $("coins").textContent = coinCount;
+      c.got = true; coinCount++; score += 5; $("score").textContent = (+$("score").textContent || 0) + 5; $("coins").textContent = coinCount;
       for (let i = 0; i < 8; i++) sparks.push({ x: W / 2 + c.x * PW, y: FY - 10, vx: (rnd() - 0.5) * 2, vy: -rnd() * 2, life: 1 });
     }
     if (c.got || rz < 0.9 || rz > 22) return;
@@ -525,6 +515,70 @@ function render(t) {
   requestAnimationFrame(render);
 }
 
+// Question pool. t: 1 = easy, 2 = medium, 3 = hard. Each day picks 4 of each, in that order.
+// Answers: "answer:strength" (1 = most obvious, 5 = least obvious). No commas or colons inside answers.
+const POOL = [
+  { t: 1, q: "Name a body part with only three letters", list: "arm:1,leg:1,eye:1,ear:1,lip:1,toe:2,hip:2,jaw:2,gum:3,rib:3,gut:3,bum:3,lid:4,pec:4,tum:4,ab:5,lap:5" },
+  { t: 1, q: "Name an animal with stripes", list: "zebra:1,tiger:1,bee:2,bumblebee:2,wasp:2,skunk:2,tabby cat:2,raccoon:3,chipmunk:3,badger:3,hornet:3,clownfish:3,angelfish:3,okapi:4,ring tailed lemur:4,lemur:4,striped hyena:4,coral snake:4,king snake:4,tiger shark:4,lionfish:4,zebrafish:4,bongo:5,numbat:5,thylacine:5,tasmanian tiger:5,quagga:5,zebra duiker:5,zebra shark:5,sea krait:5" },
+  { t: 1, q: "Name a fruit that's also a colour", list: "orange:1,lime:2,peach:2,cherry:2,plum:3,lemon:3,apricot:3,olive:3,mango:4,avocado:4,raspberry:4,strawberry:4,tangerine:4,cranberry:4,grapefruit:5,watermelon:5,banana:5,blackberry:5,mulberry:5,damson:5,persimmon:5,pistachio:5" },
+  { t: 1, q: "Name something you'd find in a kitchen drawer", list: "spoon:1,fork:1,knife:1,whisk:2,spatula:2,scissors:2,ladle:3,peeler:3,tongs:3,corkscrew:3,tin opener:3,can opener:3,grater:3,bottle opener:3,rolling pin:3,batteries:3,cling film:3,foil:3,tin foil:3,measuring spoons:4,zester:4,garlic press:4,pastry brush:4,skewer:4,takeaway menu:4,rubber band:4,elastic band:4,sellotape:4,tape:4,matches:4,lighter:4,melon baller:5,nutcracker:5,thermometer:5,apple corer:5,mandoline:5,cake tester:5,twine:5" },
+  { t: 1, q: "Name a word that rhymes with 'cat'", list: "hat:1,bat:1,mat:1,rat:1,sat:1,fat:1,pat:2,that:2,flat:2,chat:2,splat:3,spat:3,brat:3,gnat:4,vat:4,format:4,acrobat:4,combat:4,doormat:4,copycat:4,tomcat:4,bobcat:4,wildcat:4,diplomat:5,thermostat:5,democrat:5,aristocrat:5,habitat:5,cravat:5,wombat:5,laundromat:5" },
+  { t: 1, q: "Name a breakfast food", list: "eggs:1,toast:1,cereal:1,bacon:1,pancakes:1,porridge:2,oatmeal:2,waffles:2,croissant:2,sausage:2,yogurt:2,yoghurt:2,muesli:3,granola:3,hash browns:3,bagel:3,muffin:3,french toast:3,baked beans:3,beans:3,smoothie:3,fruit:3,avocado toast:3,omelette:3,omelet:3,kippers:4,black pudding:4,eggs benedict:4,crumpets:4,grits:4,kedgeree:5,shakshuka:5,congee:5,dosa:5,idli:5,natto:5,menemen:5,chilaquiles:5,huevos rancheros:5,croque madame:5" },
+  { t: 1, q: "Name a farm animal", list: "cow:1,pig:1,sheep:1,chicken:1,horse:1,goat:1,duck:2,donkey:2,hen:2,turkey:2,goose:2,bull:2,lamb:2,rooster:2,rabbit:3,llama:3,alpaca:3,cat:3,dog:3,ox:3,mule:3,pony:3,cockerel:3,quail:4,guinea fowl:4,bee:4,ostrich:4,emu:4,buffalo:4,pheasant:4,deer:4,water buffalo:5,yak:5,peacock:5,reindeer:5,camel:5,ferret:5" },
+  { t: 1, q: "Name something that's yellow", list: "banana:1,sun:1,lemon:1,cheese:2,butter:2,corn:2,sunflower:2,taxi:3,egg yolk:3,yolk:3,rubber duck:3,canary:3,school bus:3,custard:3,mustard:3,daffodil:3,pineapple:3,sweetcorn:3,pikachu:4,smiley face:4,tennis ball:4,highlighter:4,post it note:4,dandelion:4,gold:4,buttercup:4,minion:4,spongebob:4,big bird:4,honey:4,saffron:5,turmeric:5,sulphur:5,sulfur:5,yellow card:5,primrose:5,mimosa:5" },
+  { t: 1, q: "Name an item of clothing", list: "shirt:1,trousers:1,pants:1,jeans:1,dress:1,skirt:1,jumper:1,sweater:1,jacket:1,coat:1,t shirt:1,socks:2,hat:2,shoes:2,shorts:2,scarf:2,gloves:2,hoodie:2,boots:2,blouse:3,cardigan:3,vest:3,tie:3,belt:3,leggings:3,pyjamas:3,pajamas:3,waistcoat:4,onesie:4,dungarees:4,overalls:4,poncho:4,kilt:4,sari:4,kimono:4,balaclava:4,beret:4,cravat:5,cummerbund:5,tabard:5,kaftan:5,sarong:5,culottes:5,jodhpurs:5,lederhosen:5,dirndl:5,fez:5,bowler hat:5" },
+  { t: 1, q: "Name a dog breed", list: "labrador:1,poodle:1,bulldog:1,golden retriever:1,german shepherd:1,chihuahua:2,beagle:2,pug:2,husky:2,dachshund:2,sausage dog:2,spaniel:2,cocker spaniel:2,border collie:2,collie:2,rottweiler:2,dalmatian:3,greyhound:3,boxer:3,terrier:3,jack russell:3,shih tzu:3,corgi:3,great dane:3,doberman:3,pomeranian:3,whippet:3,schnauzer:3,yorkshire terrier:3,yorkie:3,st bernard:3,saint bernard:3,newfoundland:4,akita:4,shiba inu:4,samoyed:4,bloodhound:4,basset hound:4,weimaraner:4,vizsla:4,malamute:4,bichon frise:4,lhasa apso:4,afghan hound:4,shar pei:4,chow chow:4,basenji:5,komondor:5,puli:5,xoloitzcuintli:5,borzoi:5,saluki:5,otterhound:5,lagotto romagnolo:5,bergamasco:5,mudi:5" },
+  { t: 1, q: "Name a way to travel with no engine", list: "bicycle:1,bike:1,walking:1,skateboard:1,scooter:1,canoe:2,kayak:2,rowing boat:2,sailboat:2,sailing boat:2,yacht:3,glider:3,hot air balloon:3,balloon:3,rickshaw:3,sledge:3,sled:3,sleigh:3,raft:3,tricycle:3,pram:3,roller skates:4,rollerblades:4,pushchair:4,stroller:4,wheelbarrow:4,horse and cart:4,carriage:4,unicycle:4,tandem:4,pedalo:4,surfboard:4,paddleboard:4,gondola:4,hang glider:4,skis:4,wheelchair:4,horse:4,toboggan:5,bobsleigh:5,chariot:5,penny farthing:5,coracle:5,zip line:5,camel:5" },
+  { t: 1, q: "Name a pizza topping", list: "pepperoni:1,cheese:1,mushrooms:1,ham:1,pineapple:1,olives:2,peppers:2,onion:2,sausage:2,chicken:2,tomato:2,bacon:2,mozzarella:2,jalapenos:3,sweetcorn:3,corn:3,anchovies:3,spinach:3,basil:3,salami:3,beef:3,tuna:3,chorizo:3,rocket:4,arugula:4,prosciutto:4,artichoke:4,egg:4,garlic:4,feta:4,goats cheese:4,goat cheese:4,sun dried tomatoes:4,capers:4,gorgonzola:4,pesto:4,prawns:4,shrimp:4,aubergine:4,eggplant:4,courgette:4,zucchini:4,nduja:5,truffle:5,figs:5,potato:5,clams:5,kale:5,pear:5,honey:5,pistachio:5" },
+
+  { t: 2, q: "Name a country with a coastline that isn't an island", list: "usa:1,united states:1,america:1,france:1,spain:1,italy:1,germany:1,china:1,india:1,brazil:1,mexico:1,canada:1,russia:1,portugal:1,argentina:2,chile:2,peru:2,colombia:2,egypt:2,south africa:2,turkey:2,greece:2,norway:2,sweden:2,netherlands:2,belgium:2,poland:2,israel:2,vietnam:2,thailand:2,south korea:2,saudi arabia:2,nigeria:2,kenya:2,morocco:2,venezuela:2,ecuador:3,uruguay:3,finland:3,denmark:3,croatia:3,romania:3,bulgaria:3,ukraine:3,estonia:3,latvia:3,lithuania:3,iran:3,pakistan:3,bangladesh:3,myanmar:3,cambodia:3,malaysia:3,oman:3,yemen:3,ghana:3,senegal:3,angola:3,mozambique:3,tanzania:3,somalia:3,algeria:3,tunisia:3,libya:3,namibia:3,panama:3,costa rica:3,guatemala:3,honduras:3,nicaragua:3,el salvador:3,north korea:3,syria:3,lebanon:3,uae:3,united arab emirates:3,slovenia:4,montenegro:4,albania:4,georgia:4,qatar:4,kuwait:4,iraq:4,jordan:4,eritrea:4,djibouti:4,sudan:4,mauritania:4,gambia:4,guinea:4,guinea bissau:4,sierra leone:4,liberia:4,ivory coast:4,cote d ivoire:4,togo:4,benin:4,cameroon:4,gabon:4,equatorial guinea:4,congo:4,belize:4,guyana:4,suriname:4,monaco:5,bosnia:5,bosnia and herzegovina:5,drc:5,democratic republic of the congo:5" },
+  { t: 2, q: "Name a film with 'girl' in the title", list: "gone girl:1,mean girls:1,the girl with the dragon tattoo:1,the girl on the train:2,girl interrupted:2,girl with a pearl earring:2,the danish girl:2,dreamgirls:2,my girl:2,the girl next door:2,girls trip:3,funny girl:3,uptown girls:3,lars and the real girl:3,the other boleyn girl:3,calendar girls:3,the girl in the spider s web:3,supergirl:3,the goodbye girl:4,material girls:4,the girl who played with fire:4,the girl who kicked the hornet s nest:4,the girl with all the gifts:4,girls just want to have fun:4,girlfight:4,valley girl:4,shopgirl:4,bad girls:4,cover girl:5,girl crazy:5,girlhood:5,a girl walks home alone at night:5" },
+  { t: 2, q: "Name a country that starts and ends with the same letter", list: "australia:1,austria:1,argentina:2,algeria:2,albania:2,angola:3,andorra:3,armenia:3,seychelles:4,antigua and barbuda:5,solomon islands:5,saint kitts and nevis:5,saint vincent and the grenadines:5" },
+  { t: 2, q: "Name a song with a colour in the title", list: "purple rain:1,yellow:1,yellow submarine:1,back to black:2,paint it black:2,black or white:2,lady in red:2,red red wine:2,brown eyed girl:2,white christmas:2,blue da ba dee:2,mr blue sky:2,back in black:2,goodbye yellow brick road:2,blue suede shoes:2,black magic woman:3,blue monday:3,behind blue eyes:3,black hole sun:3,blue velvet:3,white rabbit:3,nights in white satin:3,a whiter shade of pale:3,green light:3,big yellow taxi:3,brown sugar:3,white wedding:3,green onions:4,orange crush:4,red right hand:4,pink moon:4,blue bayou:4,pink cadillac:4,green river:4,black dog:4,blue jean:4,pink pony club:4,black velvet:4,red house:5,yellow ledbetter:5" },
+  { t: 2, q: "Name an animal that's also a verb", list: "duck:1,fish:1,bear:2,bug:2,badger:3,hound:3,ferret:3,parrot:3,crow:3,swallow:3,wolf:3,dog:3,rat:3,hog:3,ape:3,monkey:3,worm:3,bat:3,seal:3,squirrel:4,fox:4,pig:4,slug:4,cow:4,grouse:4,weasel:4,crane:4,snipe:4,lark:4,whale:4,clam:4,goose:4,chicken:4,horse:4,beaver:4,carp:4,flounder:4,snake:4,buffalo:5,rook:5,skunk:5,quail:5" },
+  { t: 2, q: "Name a capital city beginning with B", list: "berlin:1,brussels:1,budapest:1,beijing:1,bangkok:1,buenos aires:2,bern:2,bucharest:2,baghdad:2,beirut:2,bratislava:3,belgrade:3,bogota:3,brasilia:3,belfast:4,bamako:4,bishkek:4,baku:4,bangui:5,banjul:5,bissau:5,bridgetown:5,brazzaville:5,bandar seri begawan:5,basseterre:5,belmopan:5" },
+  { t: 2, q: "Name a famous person known by just one name", list: "madonna:1,adele:1,beyonce:1,rihanna:1,cher:1,prince:1,drake:1,shakira:1,bono:2,sting:2,eminem:2,pele:2,zendaya:2,banksy:2,usher:2,lizzo:2,pink:2,bjork:3,moby:3,sade:3,seal:3,enya:3,twiggy:3,ronaldinho:3,neymar:3,lorde:3,sia:3,kaka:4,houdini:4,michelangelo:4,rembrandt:4,liberace:4,morrissey:4,grimes:4,slash:4,plato:4,socrates:4,aristotle:4,cleopatra:4,voltaire:5,yanni:5,rumi:5,moliere:5,nostradamus:5,charlemagne:5" },
+  { t: 2, q: "Name a word that's spelt the same backwards", list: "level:1,racecar:1,mum:1,dad:1,mom:1,wow:2,noon:2,kayak:2,radar:2,civic:2,madam:2,refer:3,rotor:3,eye:3,pop:3,nun:3,sees:3,deed:3,peep:3,hannah:3,anna:3,bob:3,eve:3,solos:4,stats:4,tenet:4,otto:4,minim:5,redder:5,repaper:5,rotator:5,deified:5,reviver:5,tattarrattat:5,malayalam:5" },
+  { t: 2, q: "Name a board game", list: "monopoly:1,chess:1,scrabble:1,cluedo:1,clue:1,snakes and ladders:1,checkers:2,draughts:2,risk:2,trivial pursuit:2,battleship:2,operation:2,connect four:2,guess who:2,backgammon:3,pictionary:3,game of life:3,ludo:3,catan:3,settlers of catan:3,mouse trap:3,jenga:3,dominoes:3,boggle:3,hungry hippos:3,kerplunk:4,ticket to ride:4,pandemic:4,go:4,othello:4,mahjong:4,stratego:4,carcassonne:4,mastermind:4,buckaroo:4,codenames:4,kingdomino:5,azul:5,wingspan:5,gloomhaven:5,agricola:5,dixit:5,diplomacy:5,mancala:5,senet:5,nine mens morris:5" },
+  { t: 2, q: "Name a country in Africa", list: "nigeria:1,egypt:1,kenya:1,south africa:1,morocco:1,ghana:2,ethiopia:2,tanzania:2,uganda:2,algeria:2,tunisia:2,zimbabwe:2,senegal:3,cameroon:3,libya:3,sudan:3,somalia:3,rwanda:3,zambia:3,angola:3,mozambique:3,namibia:3,botswana:3,madagascar:3,mali:3,ivory coast:4,cote d ivoire:4,niger:4,chad:4,malawi:4,congo:4,drc:4,democratic republic of the congo:4,gabon:4,benin:4,togo:4,burkina faso:4,sierra leone:4,liberia:4,eritrea:4,lesotho:4,gambia:4,guinea:4,mauritania:4,mauritius:4,burundi:4,south sudan:4,eswatini:5,swaziland:5,djibouti:5,guinea bissau:5,equatorial guinea:5,central african republic:5,comoros:5,sao tome and principe:5,cape verde:5,cabo verde:5,seychelles:5" },
+  { t: 2, q: "Name a Harry Potter character", list: "harry potter:1,harry:1,hermione:1,ron:1,dumbledore:1,voldemort:1,snape:1,hagrid:1,draco:2,malfoy:2,dobby:2,sirius black:2,sirius:2,neville:2,luna:2,ginny:2,mcgonagall:2,fred:2,george:2,lupin:3,bellatrix:3,dudley:3,hedwig:3,cedric:3,cho chang:3,percy:3,lucius:3,umbridge:3,quirrell:4,lockhart:4,trelawney:4,mad eye moody:4,moody:4,wormtail:4,peter pettigrew:4,kreacher:4,fleur:4,viktor krum:4,krum:4,slughorn:4,grindelwald:4,nagini:4,fawkes:4,buckbeak:4,crookshanks:4,scabbers:4,ollivander:4,filch:4,peeves:4,moaning myrtle:4,aberforth:5,winky:5,griphook:5,mrs norris:5,nearly headless nick:5,dedalus diggle:5,mundungus fletcher:5,xenophilius lovegood:5,bathilda bagshot:5,rufus scrimgeour:5" },
+  { t: 2, q: "Name something that has keys", list: "piano:1,keyboard:1,door:1,computer:1,laptop:1,car:2,house:2,typewriter:2,keyring:2,lock:3,padlock:3,organ:3,calculator:3,map:4,accordion:4,cash register:4,safe:4,locksmith:4,janitor:4,florida:5,saxophone:5,clarinet:5,flute:5,harpsichord:5,celesta:5,jailer:5" },
+
+  { t: 3, q: "Name a country that borders only one other country", list: "portugal:1,canada:1,ireland:2,denmark:2,south korea:2,uk:2,united kingdom:2,haiti:3,dominican republic:3,monaco:3,lesotho:4,vatican city:4,vatican:4,san marino:4,gambia:4,qatar:4,brunei:5,east timor:5,timor leste:5,papua new guinea:5" },
+  { t: 3, q: "Name a country whose capital isn't its biggest city", list: "australia:1,usa:1,united states:1,america:1,canada:2,brazil:2,turkey:2,switzerland:3,new zealand:3,india:3,china:3,nigeria:3,pakistan:3,south africa:3,morocco:4,vietnam:4,tanzania:4,ivory coast:4,cote d ivoire:4,myanmar:4,kazakhstan:4,bolivia:4,ecuador:4,belize:5,benin:5,burundi:5,sri lanka:5,palau:5,liechtenstein:5,malta:5" },
+  { t: 3, q: "Name a US state that borders Canada", list: "washington:1,michigan:1,new york:1,alaska:1,montana:2,maine:2,minnesota:2,north dakota:3,vermont:3,idaho:4,new hampshire:4,ohio:5,pennsylvania:5" },
+  { t: 3, q: "Name a chemical element with a one-letter symbol", list: "hydrogen:1,oxygen:1,carbon:1,nitrogen:2,sulfur:3,sulphur:3,phosphorus:3,potassium:3,iodine:3,fluorine:3,uranium:3,boron:4,vanadium:5,tungsten:5,yttrium:5" },
+  { t: 3, q: "Name a country with a red, white and blue flag", list: "usa:1,united states:1,america:1,uk:1,united kingdom:1,france:1,netherlands:2,russia:2,australia:2,new zealand:2,norway:2,iceland:3,cuba:3,chile:3,thailand:3,czechia:3,czech republic:3,slovakia:4,slovenia:4,serbia:4,croatia:4,luxembourg:4,panama:4,costa rica:4,dominican republic:4,paraguay:4,liberia:4,north korea:4,taiwan:4,cambodia:4,laos:4,samoa:5,nepal:5,haiti:5,fiji:5,tuvalu:5" },
+  { t: 3, q: "Name a Shakespeare play", list: "hamlet:1,romeo and juliet:1,macbeth:1,othello:2,king lear:2,a midsummer night s dream:2,midsummer night s dream:2,the tempest:2,julius caesar:2,twelfth night:3,much ado about nothing:3,the merchant of venice:3,as you like it:3,the taming of the shrew:3,richard iii:3,henry v:3,antony and cleopatra:4,the winter s tale:4,coriolanus:4,measure for measure:4,all s well that ends well:4,the comedy of errors:4,love s labour s lost:4,the merry wives of windsor:4,richard ii:4,henry iv:4,titus andronicus:4,troilus and cressida:5,timon of athens:5,pericles:5,cymbeline:5,the two gentlemen of verona:5,henry vi:5,henry viii:5,king john:5,the two noble kinsmen:5" },
+  { t: 3, q: "Name a landlocked country", list: "switzerland:1,austria:1,hungary:2,czech republic:2,czechia:2,mongolia:2,nepal:2,afghanistan:2,bolivia:2,slovakia:3,serbia:3,luxembourg:3,belarus:3,bhutan:3,laos:3,kazakhstan:3,paraguay:3,ethiopia:3,uganda:3,rwanda:3,mali:3,zambia:3,zimbabwe:3,botswana:3,north macedonia:4,kosovo:4,liechtenstein:4,andorra:4,san marino:4,vatican city:4,vatican:4,moldova:4,uzbekistan:4,turkmenistan:4,kyrgyzstan:4,tajikistan:4,armenia:4,azerbaijan:4,burundi:4,south sudan:4,chad:4,niger:4,burkina faso:4,central african republic:4,malawi:4,lesotho:4,eswatini:5,swaziland:5" },
+  { t: 3, q: "Name a book by Charles Dickens", list: "oliver twist:1,a christmas carol:1,great expectations:1,david copperfield:2,a tale of two cities:2,bleak house:3,hard times:3,nicholas nickleby:3,the old curiosity shop:3,little dorrit:4,the pickwick papers:4,our mutual friend:4,dombey and son:4,martin chuzzlewit:4,barnaby rudge:5,the mystery of edwin drood:5,edwin drood:5,sketches by boz:5,the chimes:5,the cricket on the hearth:5" },
+  { t: 3, q: "Name a planet or moon in our solar system", list: "earth:1,mars:1,jupiter:1,saturn:1,moon:1,venus:2,mercury:2,neptune:2,uranus:2,pluto:3,titan:4,europa:4,io:4,ganymede:4,callisto:5,enceladus:5,triton:5,phobos:5,deimos:5,charon:5,oberon:5,titania:5,miranda:5,mimas:5,iapetus:5,rhea:5,dione:5,ceres:5" },
+  { t: 3, q: "Name a currency", list: "dollar:1,euro:1,pound:1,yen:1,peso:2,rupee:2,franc:2,yuan:2,rouble:3,ruble:3,krona:3,krone:3,lira:3,rand:3,won:3,real:3,dirham:3,dinar:3,shilling:3,baht:4,shekel:4,rupiah:4,ringgit:4,riyal:4,zloty:4,forint:4,naira:4,dong:4,sol:4,kwacha:5,cedi:5,kip:5,lari:5,dram:5,lek:5,manat:5,som:5,tenge:5,tugrik:5,kyat:5,taka:5,afghani:5,bolivar:5,colon:5,quetzal:5,lempira:5,cordoba:5,guarani:5,leu:5,lev:5,hryvnia:5,denar:5,pula:5,loti:5,kwanza:5,birr:5,ouguiya:5,dalasi:5,pataca:5,vatu:5" },
+  { t: 3, q: "Name a gas", list: "oxygen:1,hydrogen:1,carbon dioxide:1,nitrogen:1,helium:1,co2:1,methane:2,neon:2,natural gas:2,argon:3,ammonia:3,chlorine:3,carbon monoxide:3,ozone:3,propane:3,butane:3,steam:3,water vapour:3,laughing gas:3,radon:4,krypton:4,xenon:4,fluorine:4,nitrous oxide:4,sulfur dioxide:4,sulphur dioxide:4,mustard gas:4,tear gas:4,ethylene:5,acetylene:5,hydrogen sulfide:5,phosgene:5" },
+  { t: 3, q: "Name a mountain over 8,000 metres high", list: "everest:1,mount everest:1,k2:1,annapurna:3,kangchenjunga:3,lhotse:4,makalu:4,cho oyu:4,nanga parbat:4,dhaulagiri:5,manaslu:5,gasherbrum:5,gasherbrum i:5,gasherbrum ii:5,broad peak:5,shishapangma:5,shisha pangma:5" }
+].map(q => ({ ...q, answers: q.list.split(",").map(x => { const [a, s] = x.split(":"); return { a, s: +s }; }) }));
+
+// Today's 12: 4 easy, 4 medium, 4 hard, chosen by the date so everyone gets the same set each day.
+const LAUNCH_DAY = Date.UTC(2026, 11, 23) / 86400000;
+const DAY_NO = Math.floor(Date.now() / 86400000) - LAUNCH_DAY + 1;
+function dailySet(day) {
+  const pick = [], isCountry = q => /countr/i.test(q.q);
+  let countries = 0;
+  for (const tier of [1, 2, 3]) {
+    const list = POOL.filter(q => q.t === tier);
+    const r = rng(day * 7919 + tier * 104729);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    let n = 0;
+    for (const q of list) {
+      if (n === 4) break;
+      if (isCountry(q) && countries >= 3) continue;   // keep the day varied: at most 3 country prompts
+      if (isCountry(q)) countries++;
+      pick.push(q); n++;
+    }
+  }
+  return pick;
+}
+
 /* ---------- Game state ---------- */
 const $ = id => document.getElementById(id);
 let log = [];
@@ -540,11 +594,11 @@ function showPoints(pts, s) {
   const el = $("points");
   el.textContent = "+" + pts + " PTS";
   el.className = "points s" + s; void el.offsetWidth; el.classList.add("go");
-  const from = score; score += pts;
+  const from = +$("score").textContent || 0, to = score;
   const start = performance.now();
   (function roll(now) {
     const k = Math.min(1, (now - start) / 700);
-    $("score").textContent = Math.round(from + (score - from) * k);
+    $("score").textContent = Math.round(from + (to - from) * k);
     if (k < 1) requestAnimationFrame(roll);
   })(start);
   $("scoreBox").classList.remove("bump"); void $("scoreBox").offsetWidth; $("scoreBox").classList.add("bump");
@@ -569,7 +623,7 @@ function onArrive() {
 }
 
 function startGame() {
-  order = QUESTIONS.slice(0, PER_ROUND);            // fixed order: gets harder as you go
+  order = dailySet(DAY_NO);                         // new 12 each day, getting harder as you go
   idx = 0; score = 0; best = 0; hit = new Set(); log = [];
   displayP = 0; targetP = 0; floats = []; confetti = []; resetCoins(); $("coins").textContent = 0; pendingPts = null;
   $("score").textContent = 0; $("qtotal").textContent = order.length;
@@ -648,6 +702,8 @@ function answer(hitAns, typed) {
   const steps = STEPS[s];
   const pts = POINTS[s]; best = Math.max(best, s);
   log[log.length - 1].pts = pts;
+  if (pendingPts) showPoints(pendingPts.pts, pendingPts.s);   // previous popup not shown yet
+  score += pts;
   pendingPts = { pts, s };
   let html;
   if (timeout) html = `<span class="t-wrong">⌛ OUT OF TIME. +0 pts</span>`;
@@ -675,6 +731,7 @@ function answer(hitAns, typed) {
 }
 
 function next() {
+  if (pendingPts) { showPoints(pendingPts.pts, pendingPts.s); pendingPts = null; }
   if (targetP >= GOAL || idx === order.length - 1) return endGame();
   idx++; showQuestion();
 }
@@ -686,7 +743,7 @@ function endGame() {
   $("endCat").textContent = won ? "TRAIL COMPLETE" : "TRAIL ENDED";
   $("endTitle").textContent = won ? "You reached the cabin!" : "So close to the cabin";
   $("endScore").textContent = score + " PTS";
-  $("endRank").textContent = score >= 500 ? "🥇 TRAIL BLAZER" : score >= 300 ? "🥈 EXPLORER" : "🥉 WANDERER";
+  $("endRank").textContent = score >= 750 ? "🥇 TRAIL BLAZER" : score >= 450 ? "🥈 EXPLORER" : "🥉 WANDERER";
   // Today's players: simulated for the mockup (seeded by date) until scores are saved on a server
   const day = new Date().toISOString().slice(0, 10);
   const dr = rng([...day].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
@@ -710,6 +767,7 @@ function endGame() {
   $("endText").textContent = (won ? `Made it on question ${idx + 1} of ${order.length}.` : `You walked ${Math.round(targetP / 100 * TRAIL_M)}m of ${TRAIL_M}m.`) + ` 🪙 ${coinCount} coins.`;
 }
 
+$("trailNo").textContent = DAY_NO;
 $("startBtn").onclick = startGame;
 $("againBtn").onclick = startGame;
 $("submitBtn").onclick = submitTyped;
