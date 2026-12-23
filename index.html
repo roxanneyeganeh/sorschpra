@@ -239,6 +239,8 @@
     .caption .typed, .caption .btn { height: 46px; }
     .caption .typed { font-size: 22px; padding: 0 10px; } .caption .btn { font-size: 22px; padding: 0 12px; box-shadow: 3px 3px 0 var(--shadow); }
   }
+  .typed.nope { animation: nope 0.35s steps(6); border-color: var(--bad) !important; }
+  @keyframes nope { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -415,7 +417,7 @@ const CABIN_Z = travelAt(100) + 2.4;
 // Trees lining both sides of the trail
 const CREEK_Z = 0.6 * 52;
 const decor = [];
-for (let z = 0.6; z < CAM_FAR; z += 0.5 + rnd() * 0.8) decor.push({ z, side: rnd() < 0.5 ? -1 : 1, x: 2 + rnd() * 10, type: rnd() < 0.35 ? "shroom" : rnd() < 0.6 ? "rock" : "flowers" });
+for (let z = 0.6; z < CAM_FAR; z += 0.5 + rnd() * 0.8) decor.push({ z, side: rnd() < 0.5 ? -1 : 1, x: 2 + rnd() * 10, k: rnd(), type: rnd() < 0.35 ? "shroom" : rnd() < 0.6 ? "rock" : "flowers" });
 let coins = [], coinCount = 0, sparks = [], dash = 0;
 function resetCoins() {
   coins = []; coinCount = 0;
@@ -424,6 +426,7 @@ function resetCoins() {
 resetCoins();
 const birds = Array.from({ length: 4 }, (_, i) => ({ x: i * 90, y: 0.2 + rnd() * 0.4, sp: 0.15 + rnd() * 0.1 }));
 const trees = [];
+const butterflies = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), ph: i * 1.3 }));
 for (const side of [-1, 1]) for (let z = 0.4; z < CAM_FAR; z += 0.9 + rnd() * 0.9)
   trees.push({ side, z, x: 6 + rnd() * 46, h: 60 + rnd() * 60, bush: rnd() < 0.25 });
 const clouds = [{ x: 10, y: 0.18, u: 4 }, { x: 120, y: 0.42, u: 3 }, { x: 205, y: 0.1, u: 5 }, { x: 300, y: 0.55, u: 3 }, { x: 400, y: 0.3, u: 4 }];
@@ -446,27 +449,29 @@ const THEMES = {
     sky: ["#a9c4d8", "#b8d0e0", "#c8dbe7", "#d6e4ec", "#e2ecf1", "#eef3f6"], orb: "pale", cloud: ["#f7fafc", "#dfe8ef"],
     mtn: ["#e4ecf1", "#c9d7df", "#93abb6"], cap: "#ffffff", grass: ["#f4f8fb", "#e7eef3"], path: ["#cfd9e0", "#c2ccd4", "#a4b2bc"],
     water: ["#bfe3f2", "#e2f4fb"], trees: [["#8fa9a0", "#eef4f6"], ["#3d6b58", "#eef4f6"], ["#1f4a39", "#f6f9fb"]],
-    fall: "snow", fallColor: ["#ffffff"], dusk: false, bird: "#4a5a66" },
+    fall: "snow", fallColor: ["#ffffff"], dusk: false, bird: "#4a5a66", decor: ["snowman", "drift", "drift", "rock"], roofSnow: true },
   night: { name: "NIGHT TRAIL", price: 0.99, icon: "🌙",
     sky: ["#0b1030", "#111a40", "#17234f", "#1d2c5c", "#243566", "#2b3d6e"], orb: "moon", cloud: ["#3a4a70", "#2e3c5e"],
     mtn: ["#2a3a5c", "#22304d", "#1b2a3f"], cap: "#5a6c8f", grass: ["#1f3b2c", "#1b3527"], path: ["#6b5a44", "#5f503c", "#4a3d2e"],
     water: ["#2a4f7a", "#3d6a9a"], trees: [["#2b4a45", "#34574f"], ["#1c3a2e", "#24463a"], ["#0f261d", "#163126"]],
-    fall: "none", fallColor: [], dusk: false, stars: true, flies: true, lit: true, bird: null },
+    fall: "none", fallColor: [], dusk: false, stars: true, flies: true, lit: true, bird: null, decor: ["lantern", "rock", "shroom"], shoot: true, lights: true, bigMoon: true },
   aurora: { name: "AURORA TRAIL", price: 1.99, icon: "🌌",
     sky: ["#060b1f", "#0a1430", "#0e1c3d", "#13264a", "#1a3153", "#223b5c"], orb: "moon", cloud: ["#24345a", "#1c2a4a"],
     mtn: ["#3a4f6b", "#2c3e58", "#1e2c40"], cap: "#c9d6e6", grass: ["#c9d6e6", "#bccbdd"], path: ["#9aa9bd", "#8e9db2", "#76859a"],
     water: ["#2a4f7a", "#4d78a6"], trees: [["#2c4a52", "#c9d6e6"], ["#163a33", "#d6e2ee"], ["#0c2520", "#e4ecf4"]],
-    fall: "snow", fallColor: ["#e8f0ff"], dusk: false, stars: true, aurora: true, lit: true, bird: null },
+    fall: "snow", fallColor: ["#e8f0ff"], dusk: false, stars: true, aurora: true, lit: true, bird: null, decor: ["drift", "lantern", "snowman", "drift"], roofSnow: true, shoot: true },
   spring: { name: "SPRING TRAIL", price: 0.99, icon: "🌸",
     sky: ["#7cc7f0", "#92d1f3", "#a8dbf5", "#bfe5f6", "#d4eef5", "#e6f6f0"], orb: "sun", cloud: ["#fff", "#e3f1f8"],
     mtn: ["#a5cfb4", "#7fb98f", "#6aa77c"], cap: "#f3fbf6", grass: ["#7cc75c", "#72bb53"], path: ["#dcb97f", "#d1ac70", "#b18c55"],
-    water: ["#5bc0e3", "#9be0f5"], trees: [["#f3b6cc", "#fbd3e0"], ["#e88fb0", "#f7c0d3"], ["#3f8a55", "#53a56a"]],
-    fall: "petal", fallColor: ["#f7b6cc", "#ffd6e4", "#ffffff"], dusk: false, bird: "#3b4a44" },
+    water: ["#5bc0e3", "#9be0f5"], trees: [["#8cc79a", "#a6d8b0"], ["#4f9e62", "#66b878"], ["#2f7a45", "#43925a"]],
+    round: [["#f6c3d5", "#fde0ea"], ["#f19bbb", "#fbd0df"], ["#e27aa2", "#f6b3cb"]], roundShare: 0.85, blossom: true,
+    fall: "petal", fallColor: ["#f7b6cc", "#ffd6e4", "#ffffff"], dusk: false, bird: "#3b4a44", decor: ["tulips", "flowers", "tulips"], rainbow: true, butterflies: true },
   autumn: { name: "AUTUMN TRAIL", price: 0.99, icon: "🍁",
     sky: ["#8fc1df", "#a6cbe0", "#bdd5df", "#d3dcd8", "#e3dfcf", "#efe1c4"], orb: "sun", cloud: ["#fff8ee", "#ecdcc6"],
     mtn: ["#b9b49b", "#9d9a7e", "#8a7a52"], cap: "#f4efe4", grass: ["#9aa64f", "#8f9a48"], path: ["#c9a26a", "#bd965e", "#9a7646"],
-    water: ["#6aa8c8", "#9cc9de"], trees: [["#d9a05b", "#e8bb7a"], ["#c4602d", "#de7c3f"], ["#7a3418", "#9c4422"]],
-    fall: "leaf", fallColor: ["#e07a2e", "#c9452b", "#e9b13b"], dusk: true, bird: "#3a2f28" }
+    water: ["#6aa8c8", "#9cc9de"], trees: [["#8f9a72", "#a3ad86"], ["#4e6b45", "#5f7d54"], ["#2f4a2c", "#3d5c38"]],
+    round: [["#e2a55a", "#efc07e"], ["#d0632c", "#e8823f"], ["#a8361c", "#c84a26"]], roundShare: 0.85,
+    fall: "leaf", fallColor: ["#e07a2e", "#c9452b", "#e9b13b"], dusk: true, bird: "#3a2f28", decor: ["pumpkin", "leafpile", "shroom", "leafpile"], geese: true }
 };
 const THEME_ORDER = ["forest", "snow", "night", "aurora", "spring", "autumn"];
 const store = { get(k, d) { try { const v = localStorage.getItem("sorschpra-" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -489,26 +494,28 @@ function drawSky(t) {
   });
   if (TH.stars) stars.forEach(st => { if (Math.sin(t / 500 + st.ph) > -0.3) px(st.x * W, st.y * HY * 0.85, 1, 1, Math.sin(t / 700 + st.ph) > 0.7 ? "#ffffff" : "#b9c6e8"); });
   if (TH.aurora) {
-    const cols = ["rgba(92,242,168,", "rgba(120,220,255,", "rgba(168,121,255,"];
+    const cols = ["rgba(92,242,168,", "rgba(120,220,255,", "rgba(168,121,255,", "rgba(92,242,168,"];
     for (let x = 0; x < W; x++) {
-      for (let k = 0; k < 3; k++) {
-        const base = HY * (0.48 + k * 0.1) + Math.sin(x / (28 + k * 9) + t / (1400 + k * 300) + k) * 9 + Math.sin(x / 11 + t / 900) * 2;
-        const len = 14 + 10 * Math.sin(x / 17 + t / 1100 + k * 2);
-        ctx.fillStyle = cols[k] + (0.10 + 0.08 * Math.sin(x / 9 + t / 600 + k)).toFixed(3) + ")";
+      for (let k = 0; k < 4; k++) {
+        const base = HY * (0.22 + k * 0.12) + Math.sin(x / (28 + k * 9) + t / (1400 + k * 300) + k) * 9 + Math.sin(x / 11 + t / 900) * 2;
+        const len = 22 + 14 * Math.sin(x / 17 + t / 1100 + k * 2) + (x % 5 === 0 ? 6 : 0);
+        ctx.fillStyle = cols[k] + (0.16 + 0.12 * Math.sin(x / 9 + t / 600 + k)).toFixed(3) + ")";
         ctx.fillRect(x, Math.round(base), 1, Math.max(2, Math.round(len)));
       }
     }
   }
   const sx = Math.round(W * 0.8), sy = Math.round(HY * 0.42);
   if (TH.orb === "moon") {
-    ctx.globalAlpha = 0.18; disc(sx, sy, 15, "#dfe6ff"); ctx.globalAlpha = 1;
-    disc(sx, sy, 9, "#eef2ff"); px(sx - 3, sy - 2, 2, 2, "#cfd6ee"); px(sx + 2, sy + 2, 3, 2, "#cfd6ee"); px(sx + 1, sy - 5, 1, 1, "#cfd6ee");
+    const mr = TH.bigMoon ? 13 : 9;
+    ctx.globalAlpha = 0.12; disc(sx, sy, mr + 12, "#dfe6ff"); ctx.globalAlpha = 0.2; disc(sx, sy, mr + 6, "#dfe6ff"); ctx.globalAlpha = 1;
+    disc(sx, sy, mr, "#eef2ff"); px(sx - 3, sy - 2, 2, 2, "#cfd6ee"); px(sx + 2, sy + 2, 3, 2, "#cfd6ee"); px(sx + 1, sy - 5, 1, 1, "#cfd6ee");
   } else if (TH.orb === "pale") {
     ctx.globalAlpha = 0.3; disc(sx, sy, 15, "#ffffff"); ctx.globalAlpha = 1; disc(sx, sy, 9, "#fdfbf0");
   } else {
     ctx.globalAlpha = 0.25 + 0.05 * Math.sin(t / 600); disc(sx, sy, 17, "#fff3c4"); ctx.globalAlpha = 1;
     disc(sx, sy, 11, "#ffe48a"); disc(sx - 2, sy - 2, 7, "#fff0b5");
   }
+  drawSkyExtras(t);
   clouds.forEach(c => { const x = ((c.x - bend * 20 + t * 0.004) % (W + 60) + W + 60) % (W + 60) - 40; cloud(x, Math.round(c.y * HY * 0.7), c.u); });
 }
 function drawHorizon() {
@@ -543,6 +550,7 @@ function drawGround() {
     if (rz < 6 && Math.floor((rz + travel) * 5) % 7 === 0) px(cx - half * 0.4, y, 1, 1, "#9a7a4c");
     if (rz < 8 && Math.floor((rz + travel) * 3) % 5 === 0) { px(cx - half - 6 / rz - 3, y, 1, 1, "#f5e17a"); px(cx + half + 9 / rz + 2, y, 1, 1, "#f7a8c0"); }
   }
+  if (TH.aurora) { ctx.fillStyle = "rgba(92,242,168,0.07)"; ctx.fillRect(0, HY, W, H - HY); }
 }
 function tree(x, base, h, c1, c2) {
   if (x < -h || x > W + h) return;
@@ -568,9 +576,12 @@ function drawCabinSprite(t, lit) {
   cc.globalAlpha = 1;
   q(sx + 8, by - 38, 4, 10, "#777");
   for (let r = 0; r < 13; r++) { const half = 2 + Math.round(r * 1.6); q(sx - half, by - 32 + r, half * 2, 1, r % 3 === 0 ? "#8a4a2c" : "#7a3b24"); }
+  if (TH.roofSnow) { for (let r = 0; r < 4; r++) { const half = 2 + Math.round(r * 1.6); q(sx - half - 1, by - 33 + r, half * 2 + 2, 1, r === 3 ? "#e6eef4" : "#ffffff"); } q(sx - 23, by - 21, 46, 2, "#ffffff"); }
   q(sx - 16, by - 20, 32, 20, "#b07440");
   for (let r = 2; r < 20; r += 3) q(sx - 16, by - 20 + r, 32, 1, "#8a5530");
   q(sx - 3, by - 11, 6, 11, "#3b2412");
+  if (TH.roofSnow) for (let i = -20; i <= 20; i += 4) q(sx + i, by - 19, 1, 2 + ((i + 20) % 3), "#dff2fb");
+  if (TH.lights) for (let i = -22; i <= 22; i += 3) { cc.fillStyle = ["#ff6b6b", "#ffe066", "#74c0fc", "#8ce99a"][((i + 22) / 3 + Math.floor(t / 400)) % 4]; cc.fillRect(sx + i, by - 21, 1, 1); }
   const glow = lit ? "#ffe9a0" : "#bfe0ee";
   q(sx - 12, by - 15, 6, 5, glow); q(sx + 6, by - 15, 6, 5, glow);
   q(sx + 21, by - 44, 1, 44, "#3b2412");
@@ -622,6 +633,64 @@ function burst() {
   for (let i = 0; i < 100; i++) confetti.push({ x: rnd() * W, y: -rnd() * 80, vx: (rnd() - 0.5) * 0.6, vy: 0.5 + rnd() * 0.9, c: cols[i % cols.length] });
 }
 
+// Round / blossom trees and themed trailside decorations
+function roundTree(x, base, h, c1, c2, blossom) {
+  if (x < -h || x > W + h) return;
+  const tw = Math.max(1, h * 0.09), th = h * 0.38;
+  px(x - tw / 2, base - th, tw, th, "#5a3a26");
+  const r = Math.max(1, Math.round(h * 0.3)), cy = Math.round(base - h * 0.62);
+  disc(Math.round(x), cy, r, c1);
+  disc(Math.round(x - r * 0.65), cy + Math.round(r * 0.35), Math.max(1, Math.round(r * 0.72)), c1);
+  disc(Math.round(x + r * 0.65), cy + Math.round(r * 0.35), Math.max(1, Math.round(r * 0.72)), c1);
+  disc(Math.round(x - r * 0.3), cy - Math.round(r * 0.3), Math.max(1, Math.round(r * 0.45)), c2);
+  if (blossom && r > 3) for (let i = 0; i < 6; i++) px(x + Math.sin(i * 2.4) * r * 0.8, cy + Math.cos(i * 1.7) * r * 0.6, Math.max(1, r * 0.12), Math.max(1, r * 0.12), "#ffffff");
+}
+function drawTreeAt(tr, rz) {
+  const h = tr.h / rz; if (h < 2 || (tr.bush && rz < 1.6)) return;
+  const x = W / 2 + offsetAt(rz) + tr.side * (PW + tr.x) / rz, base = rowY(rz), lvl = rz > 14 ? 0 : rz > 5 ? 1 : 2;
+  const k = tr.k === undefined ? (tr.k = (tr.x * 9.7 + tr.h) % 1) : tr.k;
+  if (TH.round && k < TH.roundShare) { const rc = TH.round[lvl]; return tr.bush ? bush(x, base, h * 0.22, rc[0], rc[1]) : roundTree(x, base, h * 0.85, rc[0], rc[1], TH.blossom); }
+  const tc = TH.trees[lvl];
+  if (tr.bush) bush(x, base, h * 0.22, tc[0], tc[1]); else tree(x, base, h, tc[0], tc[1]);
+}
+function drawDecorAt(d, rz, t) {
+  const s = 1 / rz, x = W / 2 + offsetAt(rz) + d.side * (PW + d.x) * s, y = rowY(rz);
+  const type = TH.decor ? TH.decor[Math.floor(d.k * TH.decor.length)] : d.type, R = v => Math.max(1, Math.round(v));
+  if (type === "rock") { disc(R(x), R(y - 3 * s), R(4 * s), TH.roofSnow ? "#9aa6ae" : "#8c9399"); px(x - 2 * s, y - 6 * s, 3 * s, 1, TH.roofSnow ? "#ffffff" : "#b5bcc2"); }
+  else if (type === "shroom") { px(x - 0.5 * s, y - 5 * s, 2 * s, 5 * s, "#f3e6d0"); px(x - 3 * s, y - 8 * s, 7 * s, 3 * s, "#e0513f"); px(x - 1 * s, y - 8 * s, 1 * s, 1 * s, "#fff"); px(x + 2 * s, y - 7 * s, 1 * s, 1 * s, "#fff"); }
+  else if (type === "snowman") {
+    disc(R(x), R(y - 4 * s), R(4 * s), "#ffffff"); disc(R(x), R(y - 10 * s), R(3 * s), "#f4f8fb"); disc(R(x), R(y - 14.5 * s), R(2.2 * s), "#ffffff");
+    px(x - 1 * s, y - 15 * s, R(s * 0.8), R(s * 0.8), "#222"); px(x + 0.6 * s, y - 15 * s, R(s * 0.8), R(s * 0.8), "#222");
+    px(x, y - 14 * s, R(2.5 * s), R(0.8 * s), "#e8782b"); px(x - 2.5 * s, y - 18.5 * s, R(5 * s), R(1.6 * s), "#222"); px(x - 1.6 * s, y - 20.5 * s, R(3.2 * s), R(2.2 * s), "#222");
+    px(x - 2 * s, y - 12 * s, R(4 * s), R(0.9 * s), "#c63f30");
+  }
+  else if (type === "drift") { disc(R(x), R(y - 1 * s), R(4 * s), "#ffffff"); disc(R(x + 4 * s), R(y), R(3 * s), "#eef4f8"); px(x - 3 * s, y - 3 * s, R(2 * s), 1, "#ffffff"); }
+  else if (type === "lantern") {
+    ctx.globalAlpha = 0.16 + 0.04 * Math.sin(t / 300 + d.k * 9); disc(R(x), R(y - 16 * s), R(9 * s), "#ffd27a"); ctx.globalAlpha = 1;
+    px(x - 0.5 * s, y - 14 * s, R(1.2 * s), R(14 * s), "#2b2420"); px(x - 2 * s, y - 18 * s, R(4.5 * s), R(4.5 * s), "#ffe9a0"); px(x - 2.5 * s, y - 19 * s, R(5.5 * s), R(1.2 * s), "#2b2420");
+  }
+  else if (type === "tulips") { ["#e0513f", "#f2b134", "#f78fb3"].forEach((c, k2) => { const tx = x + (k2 - 1) * 3 * s; px(tx, y - (5 + k2) * s, R(s * 0.8), R((5 + k2) * s), "#4f9645"); px(tx - 1 * s, y - (7 + k2) * s, R(2.6 * s), R(2.4 * s), c); px(tx - 1 * s, y - (8 + k2) * s, R(0.8 * s), R(1 * s), c); px(tx + 0.9 * s, y - (8 + k2) * s, R(0.8 * s), R(1 * s), c); }); }
+  else if (type === "pumpkin") { disc(R(x), R(y - 3 * s), R(3.4 * s), "#e8782b"); disc(R(x + 3 * s), R(y - 2.6 * s), R(2.8 * s), "#d9661f"); px(x - 0.4 * s, y - 7.5 * s, R(1 * s), R(2 * s), "#4f7a35"); px(x - 1.5 * s, y - 4 * s, R(0.8 * s), R(2 * s), "#f7a24a"); }
+  else if (type === "leafpile") { [["#e07a2e", 0, 0, 3], ["#c9452b", 3, 0.5, 2.5], ["#e9b13b", -3, 0.6, 2.4], ["#b5501f", 1, -2, 2]].forEach(([c, dx, dy, r]) => disc(R(x + dx * s), R(y - 2 * s + dy * s), R(r * s), c)); }
+  else { ["#f5e17a", "#f7a8c0", "#ffffff"].forEach((c, k2) => { px(x + (k2 - 1) * 3 * s, y - (3 + k2) * s, 1 * s, (3 + k2) * s, "#4f9645"); px(x + (k2 - 1) * 3 * s - s, y - (4 + k2) * s, 2 * s, 2 * s, c); }); }
+}
+function drawSkyExtras(t) {
+  if (TH.rainbow) {
+    const cols = ["#ff6b6b", "#ffa94d", "#ffe066", "#8ce99a", "#74c0fc", "#b197fc"], cx = W * 0.28, cy = HY + 6, R0 = HY * 0.78;
+    ctx.globalAlpha = 0.32;
+    cols.forEach((c, i) => { const r = R0 - i * 2; ctx.fillStyle = c; for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const y = cy - Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx))); ctx.fillRect(x, Math.round(y), 1, 2); } });
+    ctx.globalAlpha = 1;
+  }
+  if (TH.shoot) {
+    const P = 3600, ph = (t % P) / P, n = Math.floor(t / P);
+    if (ph < 0.22) {
+      const f = ph / 0.22, x0 = (n * 97) % Math.max(1, W - 80) + 10, y0 = 6 + (n * 31) % Math.max(1, Math.round(HY * 0.3));
+      for (let j = 0; j < 10; j++) { ctx.globalAlpha = (1 - j / 10) * (1 - f * 0.6); px(x0 + f * 70 - j * 2, y0 + f * 28 - j * 0.8, 1, 1, "#ffffff"); }
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
 // Draw a still of the trail in a given theme onto a small canvas (used for the themed pack cards)
 function drawThumb(canvas, theme) {
   const saved = { ctx, W, H, HY, FY, TH, travel, bend };
@@ -634,12 +703,12 @@ function drawThumb(canvas, theme) {
   for (const tr of trees) {
     const rz = (((tr.z - travel) % CAM_FAR) + CAM_FAR) % CAM_FAR;
     if (rz < 0.7) continue;
-    items.push({ rz, draw: () => {
-      const h = tr.h / rz; if (h < 2 || (tr.bush && rz < 1.6)) return;
-      const x = W / 2 + offsetAt(rz) + tr.side * (PW + tr.x) / rz, base = rowY(rz);
-      const tc = TH.trees[rz > 14 ? 0 : rz > 5 ? 1 : 2];
-      if (tr.bush) bush(x, base, h * 0.22, tc[0], tc[1]); else tree(x, base, h, tc[0], tc[1]);
-    } });
+    items.push({ rz, draw: () => drawTreeAt(tr, rz) });
+  }
+  for (const d of decor) {
+    const rz = (((d.z - travel) % CAM_FAR) + CAM_FAR) % CAM_FAR;
+    if (rz < 0.7 || rz > 16 || Math.abs(d.z - CREEK_Z) < 0.6) continue;
+    items.push({ rz, draw: () => drawDecorAt(d, rz, t) });
   }
   drawCabinSprite(t, !!TH.lit);
   items.push({ rz: 8, draw: () => sprite(cabinCv, 8, 3.2, 0) });
@@ -679,14 +748,7 @@ function render(t) {
     let rz = tr.z - travel;
     while (rz < 0.35) { tr.z += CAM_FAR; rz += CAM_FAR; }
     while (rz > CAM_FAR + 0.35) { tr.z -= CAM_FAR; rz -= CAM_FAR; }
-    items.push({ rz, draw: () => {
-      const h = tr.h / rz; if (h < 2 || (tr.bush && rz < 1.6)) return;
-      const x = W / 2 + offsetAt(rz) + tr.side * (PW + tr.x) / rz, base = rowY(rz);
-      const far = rz > 14, mid = rz > 5;
-      const tc = TH.trees[far ? 0 : mid ? 1 : 2];
-      if (tr.bush) bush(x, base, h * 0.22, tc[0], tc[1]);
-      else tree(x, base, h, tc[0], tc[1]);
-    } });
+    items.push({ rz, draw: () => drawTreeAt(tr, rz) });
   });
   [25, 50, 75].forEach(pct => {
     const rz = travelAt(pct) + 1.1 - travel;
@@ -700,7 +762,8 @@ function render(t) {
     while (rz < 0.35) { d.z += CAM_FAR; rz += CAM_FAR; }
     while (rz > CAM_FAR + 0.35) { d.z -= CAM_FAR; rz -= CAM_FAR; }
     if (rz > 16 || Math.abs(d.z - CREEK_Z) < 0.6) return;
-    items.push({ rz, draw: () => {
+    items.push({ rz, draw: () => drawDecorAt(d, rz, t) });
+    if (false) items.push({ rz, draw: () => {
       const s = 1 / rz, x = W / 2 + offsetAt(rz) + d.side * (PW + d.x) * s, y = rowY(rz);
       if (d.type === "rock") { disc(Math.round(x), Math.round(y - 3 * s), Math.max(1, Math.round(4 * s)), "#8c9399"); px(x - 2 * s, y - 6 * s, 3 * s, 1, "#b5bcc2"); }
       else if (d.type === "shroom") { px(x - 0.5 * s, y - 5 * s, 2 * s, 5 * s, "#f3e6d0"); px(x - 3 * s, y - 8 * s, 7 * s, 3 * s, "#e0513f"); px(x - 1 * s, y - 8 * s, 1 * s, 1 * s, "#fff"); px(x + 2 * s, y - 7 * s, 1 * s, 1 * s, "#fff"); }
@@ -723,10 +786,16 @@ function render(t) {
   items.push({ rz: 1, draw: () => drawHiker(t, walking) });
   items.sort((a, b) => b.rz - a.rz).forEach(it => it.draw());
 
+  if (TH.butterflies) butterflies.forEach(f => {
+    const bx = (f.x * W + t * 0.012 + Math.sin(t / 900 + f.ph) * 20) % W, byy = HY + 8 + f.y * (FY - HY - 20) + Math.sin(t / 400 + f.ph) * 5, flap = Math.floor(t / 120 + f.ph) % 2;
+    const c = ["#f7b6cc", "#ffe066", "#ffffff", "#b197fc"][Math.floor(f.ph) % 4];
+    px(bx - 2, byy - flap, 2, 2 - flap, c); px(bx + 1, byy - flap, 2, 2 - flap, c); px(bx, byy, 1, 2, "#3b2f2a");
+  });
   birds.forEach(b => {
     b.x += b.sp; if (b.x > W + 10) { b.x = -10; b.y = 0.15 + rnd() * 0.45; }
     const by = Math.round(b.y * HY), fl = Math.floor(t / 180 + b.x) % 2;
-    if (TH.bird) { px(b.x - 2, by - fl, 2, 1, TH.bird); px(b.x, by, 1, 1, TH.bird); px(b.x + 1, by - fl, 2, 1, TH.bird); }
+    if (TH.geese) { for (let j = -3; j <= 3; j++) { const gx = b.x - Math.abs(j) * 5, gy = by + j * 3; px(gx - 2, gy - fl, 2, 1, TH.bird); px(gx, gy, 1, 1, TH.bird); px(gx + 1, gy - fl, 2, 1, TH.bird); } }
+    else if (TH.bird) { px(b.x - 2, by - fl, 2, 1, TH.bird); px(b.x, by, 1, 1, TH.bird); px(b.x + 1, by - fl, 2, 1, TH.bird); }
   });
   sparks = sparks.filter(k => k.life > 0);
   sparks.forEach(k => { k.x += k.vx; k.y += k.vy; k.vy += 0.08; k.life -= 0.03; px(k.x, k.y, 1, 1, "#fff1a8"); });
@@ -741,7 +810,7 @@ function render(t) {
   leaves.forEach(l => { l.y += l.s + (walking ? 0.8 : 0); l.x += Math.sin(t / 700 + l.ph) * 0.3; if (l.y > H) { l.y = -4; l.x = rnd() * W; }
     if (TH.fall === "none" || (TH.fall === "leaf" && l.ph > 1.8)) return;
     const c = TH.fallColor[Math.floor(l.ph * 10) % TH.fallColor.length];
-    if (TH.fall === "snow") px(l.x, l.y, 1, 1, c); else if (TH.fall === "petal") px(l.x, l.y, 2, 2, c); else px(l.x, l.y, 2, 1, c); });
+    if (TH.fall === "snow") px(l.x, l.y, l.s > 0.38 ? 2 : 1, l.s > 0.38 ? 2 : 1, c); else if (TH.fall === "petal") px(l.x, l.y, 2, 2, c); else px(l.x, l.y, 2, 1, c); });
   const dusk = p / 100;
   if (TH.dusk) {
     ctx.fillStyle = `rgba(255,120,70,${(dusk * 0.18).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
@@ -952,6 +1021,7 @@ function startGame() {
 function showQuestion() {
   answered = false;
   const item = order[idx];
+  tries = 0;
   $("qnum").textContent = idx + 1; $("qnum2").textContent = idx + 1;
   [...$("pips").children].forEach((el, i) => el.classList.toggle("cur", i === idx));
   const card = $("qcard"); card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
@@ -1065,8 +1135,18 @@ function submitTyped() {
   if (answered) return;
   const v = $("typed").value;
   if (!v.trim()) return;
-  answer(match(order[idx], v), v.trim());
+  const hit = match(order[idx], v);
+  if (!hit) {                                   // not an accepted answer: let them try again while the clock runs
+    const inp = $("typed");
+    tries = (tries || 0) + 1;
+    $("feedback").innerHTML = `<span class="t-wrong">✖ "${v.trim().replace(/[<>&"]/g, "")}" is off trail. Try another!</span>`;
+    inp.classList.remove("nope"); void inp.offsetWidth; inp.classList.add("nope");
+    inp.select();
+    return;
+  }
+  answer(hit, v.trim());
 }
+let tries = 0;
 
 const pips = s => "■".repeat(s) + "□".repeat(5 - s);
 
@@ -1216,7 +1296,7 @@ const MENU_ACTIONS = {
     $("setReset").onclick = () => { stats = { played: 0, best: 0, mountaineers: 0, metres: 0, cabins: 0 }; store.set("stats", stats); $("setReset").textContent = "Stats reset"; };
   },
   help: () => sub("HOW TO PLAY", `<div class="mtext">
-    <p>Each prompt has lots of right answers. Type one before the 25 seconds run out.</p>
+    <p>Each prompt has lots of right answers. Type one before the 25 seconds run out. If an answer is off trail, just try another.</p>
     <p>🏔 The rarer your answer, the further your hiker runs:<br>MOUNTAINEER 100 pts · PATHFINDER 75 · TREKKER 50 · RAMBLER 25 · STROLLER 10 · OFF TRAIL 0</p>
     <p>📅 Two new trails of 7 prompts every day. Reach the cabin to finish the trail.</p>
     <p>🪙 Grab coins on the path for 5 pts each.</p>
