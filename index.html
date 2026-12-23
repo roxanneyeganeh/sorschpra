@@ -128,6 +128,13 @@
     30% { transform: translate(-50%,-50%) scale(1); } 75% { opacity: 1; transform: translate(-50%,-50%); } 100% { opacity: 0; transform: translate(80%,-400%) scale(0.5); } }
   .bump { animation: bump 0.5s steps(5); display: inline-block; }
   @keyframes bump { 50% { transform: scale(1.5); color: var(--sun); } }
+  .info { font-size: 20px; line-height: 1.35; margin: 6px 0 4px; color: var(--ink); }
+  .packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+  .pack { font-family: var(--px); background: #22362e; color: var(--ink); border: 2px solid #4d6c5f; padding: 8px 6px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 3px 3px 0 var(--shadow); }
+  .pack:hover { border-color: var(--sun); }
+  .pack .pi { font-size: 26px; } .pack .pn { font-size: 18px; letter-spacing: 1px; } .pack .pc { font-size: 14px; color: var(--muted); }
+  .panel .btn.ghost { margin-top: 8px; }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -178,7 +185,7 @@
       <div class="question" id="question"></div>
       <div class="timer-row">
         <div class="timer"><div id="timerBar"></div></div>
-        <div class="zone" id="zone">⏱ 20s</div>
+        <div class="zone" id="zone">⏱ 25s</div>
       </div>
       <div class="answer-row">
         <input id="typed" class="typed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type your answer…">
@@ -191,17 +198,23 @@
     <div class="overlay" id="startOverlay">
       <div class="panel">
         <h2>Run the forest trail</h2>
-        <!-- Rules hidden for now, restore later:
-        <div class="rules">
-          <div>⭐ AMAZING: right in under 7s, walk 12</div>
-          <div>👍 OK: right in 7 to 15s, walk 5</div>
-          <div>✖ MISS: wrong or too slow, stay put</div>
-          <div>🔥 3 amazing in a row: +2 bonus each</div>
-          <div>⌛ out of time: skip to the next one</div>
+        <div class="info">
+          <div>⏱ 25 seconds per question</div>
+          <div>🏔 rarer answers travel further</div>
+          <div>📅 12 new prompts every day</div>
         </div>
-        -->
-        <button class="btn wide" id="startBtn">▶ BEGIN HIKE ◀</button>
-        <div class="tag" style="margin-top:8px">trail #<span id="trailNo">1</span> · 12 prompts · think off the beaten path</div>
+        <button class="btn wide" id="startBtn">▶ TODAY'S TRAIL ◀</button>
+        <button class="btn wide ghost" id="packsBtn">🎒 THEMED PACKS</button>
+        <div class="tag" style="margin-top:8px">trail #<span id="trailNo">1</span> · think off the beaten path</div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="packsOverlay">
+      <div class="panel">
+        <h2>Themed packs</h2>
+        <div class="tag">pick a topic and run a whole trail on it</div>
+        <div class="packs" id="packList"></div>
+        <button class="btn wide ghost" id="packsBack">◀ BACK</button>
       </div>
     </div>
 
@@ -216,6 +229,7 @@
         <div class="tag" id="endText"></div>
         <div class="review" id="review"></div>
         <button class="btn wide" id="againBtn">▶ HIKE AGAIN</button>
+        <button class="btn wide ghost" id="menuBtn">◀ MENU</button>
       </div>
     </div>
   </div>
@@ -225,7 +239,7 @@
 <script>
 /* ---------- Questions (placeholder set) ---------- */
 
-const GOAL = 100, LIMIT_MS = 20000, PER_ROUND = 12, TRAIL_M = 1200;
+const GOAL = 100, LIMIT_MS = 25000, PER_ROUND = 12, TRAIL_M = 1200;
 const STEPS = [0, 3, 5, 7, 9, 11];
 const POINTS = [0, 10, 25, 50, 75, 100];                // points by answer strength 0-5
 let pendingPts = null;                       // steps by answer strength 0-5
@@ -518,44 +532,72 @@ function render(t) {
 // Question pool. t: 1 = easy, 2 = medium, 3 = hard. Each day picks 4 of each, in that order.
 // Answers: "answer:strength" (1 = most obvious, 5 = least obvious). No commas or colons inside answers.
 const POOL = [
-  { t: 1, q: "Name a body part with only three letters", list: "arm:1,leg:1,eye:1,ear:1,lip:1,toe:2,hip:2,jaw:2,gum:3,rib:3,gut:3,bum:3,lid:4,pec:4,tum:4,ab:5,lap:5" },
-  { t: 1, q: "Name an animal with stripes", list: "zebra:1,tiger:1,bee:2,bumblebee:2,wasp:2,skunk:2,tabby cat:2,raccoon:3,chipmunk:3,badger:3,hornet:3,clownfish:3,angelfish:3,okapi:4,ring tailed lemur:4,lemur:4,striped hyena:4,coral snake:4,king snake:4,tiger shark:4,lionfish:4,zebrafish:4,bongo:5,numbat:5,thylacine:5,tasmanian tiger:5,quagga:5,zebra duiker:5,zebra shark:5,sea krait:5" },
-  { t: 1, q: "Name a fruit that's also a colour", list: "orange:1,lime:2,peach:2,cherry:2,plum:3,lemon:3,apricot:3,olive:3,mango:4,avocado:4,raspberry:4,strawberry:4,tangerine:4,cranberry:4,grapefruit:5,watermelon:5,banana:5,blackberry:5,mulberry:5,damson:5,persimmon:5,pistachio:5" },
-  { t: 1, q: "Name something you'd find in a kitchen drawer", list: "spoon:1,fork:1,knife:1,whisk:2,spatula:2,scissors:2,ladle:3,peeler:3,tongs:3,corkscrew:3,tin opener:3,can opener:3,grater:3,bottle opener:3,rolling pin:3,batteries:3,cling film:3,foil:3,tin foil:3,measuring spoons:4,zester:4,garlic press:4,pastry brush:4,skewer:4,takeaway menu:4,rubber band:4,elastic band:4,sellotape:4,tape:4,matches:4,lighter:4,melon baller:5,nutcracker:5,thermometer:5,apple corer:5,mandoline:5,cake tester:5,twine:5" },
-  { t: 1, q: "Name a word that rhymes with 'cat'", list: "hat:1,bat:1,mat:1,rat:1,sat:1,fat:1,pat:2,that:2,flat:2,chat:2,splat:3,spat:3,brat:3,gnat:4,vat:4,format:4,acrobat:4,combat:4,doormat:4,copycat:4,tomcat:4,bobcat:4,wildcat:4,diplomat:5,thermostat:5,democrat:5,aristocrat:5,habitat:5,cravat:5,wombat:5,laundromat:5" },
-  { t: 1, q: "Name a breakfast food", list: "eggs:1,toast:1,cereal:1,bacon:1,pancakes:1,porridge:2,oatmeal:2,waffles:2,croissant:2,sausage:2,yogurt:2,yoghurt:2,muesli:3,granola:3,hash browns:3,bagel:3,muffin:3,french toast:3,baked beans:3,beans:3,smoothie:3,fruit:3,avocado toast:3,omelette:3,omelet:3,kippers:4,black pudding:4,eggs benedict:4,crumpets:4,grits:4,kedgeree:5,shakshuka:5,congee:5,dosa:5,idli:5,natto:5,menemen:5,chilaquiles:5,huevos rancheros:5,croque madame:5" },
-  { t: 1, q: "Name a farm animal", list: "cow:1,pig:1,sheep:1,chicken:1,horse:1,goat:1,duck:2,donkey:2,hen:2,turkey:2,goose:2,bull:2,lamb:2,rooster:2,rabbit:3,llama:3,alpaca:3,cat:3,dog:3,ox:3,mule:3,pony:3,cockerel:3,quail:4,guinea fowl:4,bee:4,ostrich:4,emu:4,buffalo:4,pheasant:4,deer:4,water buffalo:5,yak:5,peacock:5,reindeer:5,camel:5,ferret:5" },
+  { t: 1, p: "words", q: "Name a body part with only three letters", list: "arm:1,leg:1,eye:1,ear:1,lip:1,toe:2,hip:2,jaw:2,gum:3,rib:3,gut:3,bum:3,lid:4,pec:4,tum:4,ab:5,lap:5" },
+  { t: 1, p: "nature", q: "Name an animal with stripes", list: "zebra:1,tiger:1,bee:2,bumblebee:2,wasp:2,skunk:2,tabby cat:2,raccoon:3,chipmunk:3,badger:3,hornet:3,clownfish:3,angelfish:3,okapi:4,ring tailed lemur:4,lemur:4,striped hyena:4,coral snake:4,king snake:4,tiger shark:4,lionfish:4,zebrafish:4,bongo:5,numbat:5,thylacine:5,tasmanian tiger:5,quagga:5,zebra duiker:5,zebra shark:5,sea krait:5" },
+  { t: 1, p: "food", q: "Name a fruit that's also a colour", list: "orange:1,lime:2,peach:2,cherry:2,plum:3,lemon:3,apricot:3,olive:3,mango:4,avocado:4,raspberry:4,strawberry:4,tangerine:4,cranberry:4,grapefruit:5,watermelon:5,banana:5,blackberry:5,mulberry:5,damson:5,persimmon:5,pistachio:5" },
+  { t: 1, p: "food", q: "Name something you'd find in a kitchen drawer", list: "spoon:1,fork:1,knife:1,whisk:2,spatula:2,scissors:2,ladle:3,peeler:3,tongs:3,corkscrew:3,tin opener:3,can opener:3,grater:3,bottle opener:3,rolling pin:3,batteries:3,cling film:3,foil:3,tin foil:3,measuring spoons:4,zester:4,garlic press:4,pastry brush:4,skewer:4,takeaway menu:4,rubber band:4,elastic band:4,sellotape:4,tape:4,matches:4,lighter:4,melon baller:5,nutcracker:5,thermometer:5,apple corer:5,mandoline:5,cake tester:5,twine:5" },
+  { t: 1, p: "words", q: "Name a word that rhymes with 'cat'", list: "hat:1,bat:1,mat:1,rat:1,sat:1,fat:1,pat:2,that:2,flat:2,chat:2,splat:3,spat:3,brat:3,gnat:4,vat:4,format:4,acrobat:4,combat:4,doormat:4,copycat:4,tomcat:4,bobcat:4,wildcat:4,diplomat:5,thermostat:5,democrat:5,aristocrat:5,habitat:5,cravat:5,wombat:5,laundromat:5" },
+  { t: 1, p: "food", q: "Name a breakfast food", list: "eggs:1,toast:1,cereal:1,bacon:1,pancakes:1,porridge:2,oatmeal:2,waffles:2,croissant:2,sausage:2,yogurt:2,yoghurt:2,muesli:3,granola:3,hash browns:3,bagel:3,muffin:3,french toast:3,baked beans:3,beans:3,smoothie:3,fruit:3,avocado toast:3,omelette:3,omelet:3,kippers:4,black pudding:4,eggs benedict:4,crumpets:4,grits:4,kedgeree:5,shakshuka:5,congee:5,dosa:5,idli:5,natto:5,menemen:5,chilaquiles:5,huevos rancheros:5,croque madame:5" },
+  { t: 1, p: "nature", q: "Name a farm animal", list: "cow:1,pig:1,sheep:1,chicken:1,horse:1,goat:1,duck:2,donkey:2,hen:2,turkey:2,goose:2,bull:2,lamb:2,rooster:2,rabbit:3,llama:3,alpaca:3,cat:3,dog:3,ox:3,mule:3,pony:3,cockerel:3,quail:4,guinea fowl:4,bee:4,ostrich:4,emu:4,buffalo:4,pheasant:4,deer:4,water buffalo:5,yak:5,peacock:5,reindeer:5,camel:5,ferret:5" },
   { t: 1, q: "Name something that's yellow", list: "banana:1,sun:1,lemon:1,cheese:2,butter:2,corn:2,sunflower:2,taxi:3,egg yolk:3,yolk:3,rubber duck:3,canary:3,school bus:3,custard:3,mustard:3,daffodil:3,pineapple:3,sweetcorn:3,pikachu:4,smiley face:4,tennis ball:4,highlighter:4,post it note:4,dandelion:4,gold:4,buttercup:4,minion:4,spongebob:4,big bird:4,honey:4,saffron:5,turmeric:5,sulphur:5,sulfur:5,yellow card:5,primrose:5,mimosa:5" },
   { t: 1, q: "Name an item of clothing", list: "shirt:1,trousers:1,pants:1,jeans:1,dress:1,skirt:1,jumper:1,sweater:1,jacket:1,coat:1,t shirt:1,socks:2,hat:2,shoes:2,shorts:2,scarf:2,gloves:2,hoodie:2,boots:2,blouse:3,cardigan:3,vest:3,tie:3,belt:3,leggings:3,pyjamas:3,pajamas:3,waistcoat:4,onesie:4,dungarees:4,overalls:4,poncho:4,kilt:4,sari:4,kimono:4,balaclava:4,beret:4,cravat:5,cummerbund:5,tabard:5,kaftan:5,sarong:5,culottes:5,jodhpurs:5,lederhosen:5,dirndl:5,fez:5,bowler hat:5" },
-  { t: 1, q: "Name a dog breed", list: "labrador:1,poodle:1,bulldog:1,golden retriever:1,german shepherd:1,chihuahua:2,beagle:2,pug:2,husky:2,dachshund:2,sausage dog:2,spaniel:2,cocker spaniel:2,border collie:2,collie:2,rottweiler:2,dalmatian:3,greyhound:3,boxer:3,terrier:3,jack russell:3,shih tzu:3,corgi:3,great dane:3,doberman:3,pomeranian:3,whippet:3,schnauzer:3,yorkshire terrier:3,yorkie:3,st bernard:3,saint bernard:3,newfoundland:4,akita:4,shiba inu:4,samoyed:4,bloodhound:4,basset hound:4,weimaraner:4,vizsla:4,malamute:4,bichon frise:4,lhasa apso:4,afghan hound:4,shar pei:4,chow chow:4,basenji:5,komondor:5,puli:5,xoloitzcuintli:5,borzoi:5,saluki:5,otterhound:5,lagotto romagnolo:5,bergamasco:5,mudi:5" },
+  { t: 1, p: "nature", q: "Name a dog breed", list: "labrador:1,poodle:1,bulldog:1,golden retriever:1,german shepherd:1,chihuahua:2,beagle:2,pug:2,husky:2,dachshund:2,sausage dog:2,spaniel:2,cocker spaniel:2,border collie:2,collie:2,rottweiler:2,dalmatian:3,greyhound:3,boxer:3,terrier:3,jack russell:3,shih tzu:3,corgi:3,great dane:3,doberman:3,pomeranian:3,whippet:3,schnauzer:3,yorkshire terrier:3,yorkie:3,st bernard:3,saint bernard:3,newfoundland:4,akita:4,shiba inu:4,samoyed:4,bloodhound:4,basset hound:4,weimaraner:4,vizsla:4,malamute:4,bichon frise:4,lhasa apso:4,afghan hound:4,shar pei:4,chow chow:4,basenji:5,komondor:5,puli:5,xoloitzcuintli:5,borzoi:5,saluki:5,otterhound:5,lagotto romagnolo:5,bergamasco:5,mudi:5" },
   { t: 1, q: "Name a way to travel with no engine", list: "bicycle:1,bike:1,walking:1,skateboard:1,scooter:1,canoe:2,kayak:2,rowing boat:2,sailboat:2,sailing boat:2,yacht:3,glider:3,hot air balloon:3,balloon:3,rickshaw:3,sledge:3,sled:3,sleigh:3,raft:3,tricycle:3,pram:3,roller skates:4,rollerblades:4,pushchair:4,stroller:4,wheelbarrow:4,horse and cart:4,carriage:4,unicycle:4,tandem:4,pedalo:4,surfboard:4,paddleboard:4,gondola:4,hang glider:4,skis:4,wheelchair:4,horse:4,toboggan:5,bobsleigh:5,chariot:5,penny farthing:5,coracle:5,zip line:5,camel:5" },
-  { t: 1, q: "Name a pizza topping", list: "pepperoni:1,cheese:1,mushrooms:1,ham:1,pineapple:1,olives:2,peppers:2,onion:2,sausage:2,chicken:2,tomato:2,bacon:2,mozzarella:2,jalapenos:3,sweetcorn:3,corn:3,anchovies:3,spinach:3,basil:3,salami:3,beef:3,tuna:3,chorizo:3,rocket:4,arugula:4,prosciutto:4,artichoke:4,egg:4,garlic:4,feta:4,goats cheese:4,goat cheese:4,sun dried tomatoes:4,capers:4,gorgonzola:4,pesto:4,prawns:4,shrimp:4,aubergine:4,eggplant:4,courgette:4,zucchini:4,nduja:5,truffle:5,figs:5,potato:5,clams:5,kale:5,pear:5,honey:5,pistachio:5" },
+  { t: 1, p: "food", q: "Name a pizza topping", list: "pepperoni:1,cheese:1,mushrooms:1,ham:1,pineapple:1,olives:2,peppers:2,onion:2,sausage:2,chicken:2,tomato:2,bacon:2,mozzarella:2,jalapenos:3,sweetcorn:3,corn:3,anchovies:3,spinach:3,basil:3,salami:3,beef:3,tuna:3,chorizo:3,rocket:4,arugula:4,prosciutto:4,artichoke:4,egg:4,garlic:4,feta:4,goats cheese:4,goat cheese:4,sun dried tomatoes:4,capers:4,gorgonzola:4,pesto:4,prawns:4,shrimp:4,aubergine:4,eggplant:4,courgette:4,zucchini:4,nduja:5,truffle:5,figs:5,potato:5,clams:5,kale:5,pear:5,honey:5,pistachio:5" },
 
-  { t: 2, q: "Name a country with a coastline that isn't an island", list: "usa:1,united states:1,america:1,france:1,spain:1,italy:1,germany:1,china:1,india:1,brazil:1,mexico:1,canada:1,russia:1,portugal:1,argentina:2,chile:2,peru:2,colombia:2,egypt:2,south africa:2,turkey:2,greece:2,norway:2,sweden:2,netherlands:2,belgium:2,poland:2,israel:2,vietnam:2,thailand:2,south korea:2,saudi arabia:2,nigeria:2,kenya:2,morocco:2,venezuela:2,ecuador:3,uruguay:3,finland:3,denmark:3,croatia:3,romania:3,bulgaria:3,ukraine:3,estonia:3,latvia:3,lithuania:3,iran:3,pakistan:3,bangladesh:3,myanmar:3,cambodia:3,malaysia:3,oman:3,yemen:3,ghana:3,senegal:3,angola:3,mozambique:3,tanzania:3,somalia:3,algeria:3,tunisia:3,libya:3,namibia:3,panama:3,costa rica:3,guatemala:3,honduras:3,nicaragua:3,el salvador:3,north korea:3,syria:3,lebanon:3,uae:3,united arab emirates:3,slovenia:4,montenegro:4,albania:4,georgia:4,qatar:4,kuwait:4,iraq:4,jordan:4,eritrea:4,djibouti:4,sudan:4,mauritania:4,gambia:4,guinea:4,guinea bissau:4,sierra leone:4,liberia:4,ivory coast:4,cote d ivoire:4,togo:4,benin:4,cameroon:4,gabon:4,equatorial guinea:4,congo:4,belize:4,guyana:4,suriname:4,monaco:5,bosnia:5,bosnia and herzegovina:5,drc:5,democratic republic of the congo:5" },
-  { t: 2, q: "Name a film with 'girl' in the title", list: "gone girl:1,mean girls:1,the girl with the dragon tattoo:1,the girl on the train:2,girl interrupted:2,girl with a pearl earring:2,the danish girl:2,dreamgirls:2,my girl:2,the girl next door:2,girls trip:3,funny girl:3,uptown girls:3,lars and the real girl:3,the other boleyn girl:3,calendar girls:3,the girl in the spider s web:3,supergirl:3,the goodbye girl:4,material girls:4,the girl who played with fire:4,the girl who kicked the hornet s nest:4,the girl with all the gifts:4,girls just want to have fun:4,girlfight:4,valley girl:4,shopgirl:4,bad girls:4,cover girl:5,girl crazy:5,girlhood:5,a girl walks home alone at night:5" },
-  { t: 2, q: "Name a country that starts and ends with the same letter", list: "australia:1,austria:1,argentina:2,algeria:2,albania:2,angola:3,andorra:3,armenia:3,seychelles:4,antigua and barbuda:5,solomon islands:5,saint kitts and nevis:5,saint vincent and the grenadines:5" },
-  { t: 2, q: "Name a song with a colour in the title", list: "purple rain:1,yellow:1,yellow submarine:1,back to black:2,paint it black:2,black or white:2,lady in red:2,red red wine:2,brown eyed girl:2,white christmas:2,blue da ba dee:2,mr blue sky:2,back in black:2,goodbye yellow brick road:2,blue suede shoes:2,black magic woman:3,blue monday:3,behind blue eyes:3,black hole sun:3,blue velvet:3,white rabbit:3,nights in white satin:3,a whiter shade of pale:3,green light:3,big yellow taxi:3,brown sugar:3,white wedding:3,green onions:4,orange crush:4,red right hand:4,pink moon:4,blue bayou:4,pink cadillac:4,green river:4,black dog:4,blue jean:4,pink pony club:4,black velvet:4,red house:5,yellow ledbetter:5" },
-  { t: 2, q: "Name an animal that's also a verb", list: "duck:1,fish:1,bear:2,bug:2,badger:3,hound:3,ferret:3,parrot:3,crow:3,swallow:3,wolf:3,dog:3,rat:3,hog:3,ape:3,monkey:3,worm:3,bat:3,seal:3,squirrel:4,fox:4,pig:4,slug:4,cow:4,grouse:4,weasel:4,crane:4,snipe:4,lark:4,whale:4,clam:4,goose:4,chicken:4,horse:4,beaver:4,carp:4,flounder:4,snake:4,buffalo:5,rook:5,skunk:5,quail:5" },
-  { t: 2, q: "Name a capital city beginning with B", list: "berlin:1,brussels:1,budapest:1,beijing:1,bangkok:1,buenos aires:2,bern:2,bucharest:2,baghdad:2,beirut:2,bratislava:3,belgrade:3,bogota:3,brasilia:3,belfast:4,bamako:4,bishkek:4,baku:4,bangui:5,banjul:5,bissau:5,bridgetown:5,brazzaville:5,bandar seri begawan:5,basseterre:5,belmopan:5" },
-  { t: 2, q: "Name a famous person known by just one name", list: "madonna:1,adele:1,beyonce:1,rihanna:1,cher:1,prince:1,drake:1,shakira:1,bono:2,sting:2,eminem:2,pele:2,zendaya:2,banksy:2,usher:2,lizzo:2,pink:2,bjork:3,moby:3,sade:3,seal:3,enya:3,twiggy:3,ronaldinho:3,neymar:3,lorde:3,sia:3,kaka:4,houdini:4,michelangelo:4,rembrandt:4,liberace:4,morrissey:4,grimes:4,slash:4,plato:4,socrates:4,aristotle:4,cleopatra:4,voltaire:5,yanni:5,rumi:5,moliere:5,nostradamus:5,charlemagne:5" },
-  { t: 2, q: "Name a word that's spelt the same backwards", list: "level:1,racecar:1,mum:1,dad:1,mom:1,wow:2,noon:2,kayak:2,radar:2,civic:2,madam:2,refer:3,rotor:3,eye:3,pop:3,nun:3,sees:3,deed:3,peep:3,hannah:3,anna:3,bob:3,eve:3,solos:4,stats:4,tenet:4,otto:4,minim:5,redder:5,repaper:5,rotator:5,deified:5,reviver:5,tattarrattat:5,malayalam:5" },
-  { t: 2, q: "Name a board game", list: "monopoly:1,chess:1,scrabble:1,cluedo:1,clue:1,snakes and ladders:1,checkers:2,draughts:2,risk:2,trivial pursuit:2,battleship:2,operation:2,connect four:2,guess who:2,backgammon:3,pictionary:3,game of life:3,ludo:3,catan:3,settlers of catan:3,mouse trap:3,jenga:3,dominoes:3,boggle:3,hungry hippos:3,kerplunk:4,ticket to ride:4,pandemic:4,go:4,othello:4,mahjong:4,stratego:4,carcassonne:4,mastermind:4,buckaroo:4,codenames:4,kingdomino:5,azul:5,wingspan:5,gloomhaven:5,agricola:5,dixit:5,diplomacy:5,mancala:5,senet:5,nine mens morris:5" },
-  { t: 2, q: "Name a country in Africa", list: "nigeria:1,egypt:1,kenya:1,south africa:1,morocco:1,ghana:2,ethiopia:2,tanzania:2,uganda:2,algeria:2,tunisia:2,zimbabwe:2,senegal:3,cameroon:3,libya:3,sudan:3,somalia:3,rwanda:3,zambia:3,angola:3,mozambique:3,namibia:3,botswana:3,madagascar:3,mali:3,ivory coast:4,cote d ivoire:4,niger:4,chad:4,malawi:4,congo:4,drc:4,democratic republic of the congo:4,gabon:4,benin:4,togo:4,burkina faso:4,sierra leone:4,liberia:4,eritrea:4,lesotho:4,gambia:4,guinea:4,mauritania:4,mauritius:4,burundi:4,south sudan:4,eswatini:5,swaziland:5,djibouti:5,guinea bissau:5,equatorial guinea:5,central african republic:5,comoros:5,sao tome and principe:5,cape verde:5,cabo verde:5,seychelles:5" },
-  { t: 2, q: "Name a Harry Potter character", list: "harry potter:1,harry:1,hermione:1,ron:1,dumbledore:1,voldemort:1,snape:1,hagrid:1,draco:2,malfoy:2,dobby:2,sirius black:2,sirius:2,neville:2,luna:2,ginny:2,mcgonagall:2,fred:2,george:2,lupin:3,bellatrix:3,dudley:3,hedwig:3,cedric:3,cho chang:3,percy:3,lucius:3,umbridge:3,quirrell:4,lockhart:4,trelawney:4,mad eye moody:4,moody:4,wormtail:4,peter pettigrew:4,kreacher:4,fleur:4,viktor krum:4,krum:4,slughorn:4,grindelwald:4,nagini:4,fawkes:4,buckbeak:4,crookshanks:4,scabbers:4,ollivander:4,filch:4,peeves:4,moaning myrtle:4,aberforth:5,winky:5,griphook:5,mrs norris:5,nearly headless nick:5,dedalus diggle:5,mundungus fletcher:5,xenophilius lovegood:5,bathilda bagshot:5,rufus scrimgeour:5" },
-  { t: 2, q: "Name something that has keys", list: "piano:1,keyboard:1,door:1,computer:1,laptop:1,car:2,house:2,typewriter:2,keyring:2,lock:3,padlock:3,organ:3,calculator:3,map:4,accordion:4,cash register:4,safe:4,locksmith:4,janitor:4,florida:5,saxophone:5,clarinet:5,flute:5,harpsichord:5,celesta:5,jailer:5" },
+  { t: 2, p: "geo", q: "Name a country with a coastline that isn't an island", list: "usa:1,united states:1,america:1,france:1,spain:1,italy:1,germany:1,china:1,india:1,brazil:1,mexico:1,canada:1,russia:1,portugal:1,argentina:2,chile:2,peru:2,colombia:2,egypt:2,south africa:2,turkey:2,greece:2,norway:2,sweden:2,netherlands:2,belgium:2,poland:2,israel:2,vietnam:2,thailand:2,south korea:2,saudi arabia:2,nigeria:2,kenya:2,morocco:2,venezuela:2,ecuador:3,uruguay:3,finland:3,denmark:3,croatia:3,romania:3,bulgaria:3,ukraine:3,estonia:3,latvia:3,lithuania:3,iran:3,pakistan:3,bangladesh:3,myanmar:3,cambodia:3,malaysia:3,oman:3,yemen:3,ghana:3,senegal:3,angola:3,mozambique:3,tanzania:3,somalia:3,algeria:3,tunisia:3,libya:3,namibia:3,panama:3,costa rica:3,guatemala:3,honduras:3,nicaragua:3,el salvador:3,north korea:3,syria:3,lebanon:3,uae:3,united arab emirates:3,slovenia:4,montenegro:4,albania:4,georgia:4,qatar:4,kuwait:4,iraq:4,jordan:4,eritrea:4,djibouti:4,sudan:4,mauritania:4,gambia:4,guinea:4,guinea bissau:4,sierra leone:4,liberia:4,ivory coast:4,cote d ivoire:4,togo:4,benin:4,cameroon:4,gabon:4,equatorial guinea:4,congo:4,belize:4,guyana:4,suriname:4,monaco:5,bosnia:5,bosnia and herzegovina:5,drc:5,democratic republic of the congo:5" },
+  { t: 2, p: "screen", q: "Name a film with 'girl' in the title", list: "gone girl:1,mean girls:1,the girl with the dragon tattoo:1,the girl on the train:2,girl interrupted:2,girl with a pearl earring:2,the danish girl:2,dreamgirls:2,my girl:2,the girl next door:2,girls trip:3,funny girl:3,uptown girls:3,lars and the real girl:3,the other boleyn girl:3,calendar girls:3,the girl in the spider s web:3,supergirl:3,the goodbye girl:4,material girls:4,the girl who played with fire:4,the girl who kicked the hornet s nest:4,the girl with all the gifts:4,girls just want to have fun:4,girlfight:4,valley girl:4,shopgirl:4,bad girls:4,cover girl:5,girl crazy:5,girlhood:5,a girl walks home alone at night:5" },
+  { t: 2, p: "geo", q: "Name a country that starts and ends with the same letter", list: "australia:1,austria:1,argentina:2,algeria:2,albania:2,angola:3,andorra:3,armenia:3,seychelles:4,antigua and barbuda:5,solomon islands:5,saint kitts and nevis:5,saint vincent and the grenadines:5" },
+  { t: 2, p: "screen", q: "Name a song with a colour in the title", list: "purple rain:1,yellow:1,yellow submarine:1,back to black:2,paint it black:2,black or white:2,lady in red:2,red red wine:2,brown eyed girl:2,white christmas:2,blue da ba dee:2,mr blue sky:2,back in black:2,goodbye yellow brick road:2,blue suede shoes:2,black magic woman:3,blue monday:3,behind blue eyes:3,black hole sun:3,blue velvet:3,white rabbit:3,nights in white satin:3,a whiter shade of pale:3,green light:3,big yellow taxi:3,brown sugar:3,white wedding:3,green onions:4,orange crush:4,red right hand:4,pink moon:4,blue bayou:4,pink cadillac:4,green river:4,black dog:4,blue jean:4,pink pony club:4,black velvet:4,red house:5,yellow ledbetter:5" },
+  { t: 2, p: "words", q: "Name an animal that's also a verb", list: "duck:1,fish:1,bear:2,bug:2,badger:3,hound:3,ferret:3,parrot:3,crow:3,swallow:3,wolf:3,dog:3,rat:3,hog:3,ape:3,monkey:3,worm:3,bat:3,seal:3,squirrel:4,fox:4,pig:4,slug:4,cow:4,grouse:4,weasel:4,crane:4,snipe:4,lark:4,whale:4,clam:4,goose:4,chicken:4,horse:4,beaver:4,carp:4,flounder:4,snake:4,buffalo:5,rook:5,skunk:5,quail:5" },
+  { t: 2, p: "geo", q: "Name a capital city beginning with B", list: "berlin:1,brussels:1,budapest:1,beijing:1,bangkok:1,buenos aires:2,bern:2,bucharest:2,baghdad:2,beirut:2,bratislava:3,belgrade:3,bogota:3,brasilia:3,belfast:4,bamako:4,bishkek:4,baku:4,bangui:5,banjul:5,bissau:5,bridgetown:5,brazzaville:5,bandar seri begawan:5,basseterre:5,belmopan:5" },
+  { t: 2, p: "screen", q: "Name a famous person known by just one name", list: "madonna:1,adele:1,beyonce:1,rihanna:1,cher:1,prince:1,drake:1,shakira:1,bono:2,sting:2,eminem:2,pele:2,zendaya:2,banksy:2,usher:2,lizzo:2,pink:2,bjork:3,moby:3,sade:3,seal:3,enya:3,twiggy:3,ronaldinho:3,neymar:3,lorde:3,sia:3,kaka:4,houdini:4,michelangelo:4,rembrandt:4,liberace:4,morrissey:4,grimes:4,slash:4,plato:4,socrates:4,aristotle:4,cleopatra:4,voltaire:5,yanni:5,rumi:5,moliere:5,nostradamus:5,charlemagne:5" },
+  { t: 2, p: "words", q: "Name a word that's spelt the same backwards", list: "level:1,racecar:1,mum:1,dad:1,mom:1,wow:2,noon:2,kayak:2,radar:2,civic:2,madam:2,refer:3,rotor:3,eye:3,pop:3,nun:3,sees:3,deed:3,peep:3,hannah:3,anna:3,bob:3,eve:3,solos:4,stats:4,tenet:4,otto:4,minim:5,redder:5,repaper:5,rotator:5,deified:5,reviver:5,tattarrattat:5,malayalam:5" },
+  { t: 2, p: "sport", q: "Name a board game", list: "monopoly:1,chess:1,scrabble:1,cluedo:1,clue:1,snakes and ladders:1,checkers:2,draughts:2,risk:2,trivial pursuit:2,battleship:2,operation:2,connect four:2,guess who:2,backgammon:3,pictionary:3,game of life:3,ludo:3,catan:3,settlers of catan:3,mouse trap:3,jenga:3,dominoes:3,boggle:3,hungry hippos:3,kerplunk:4,ticket to ride:4,pandemic:4,go:4,othello:4,mahjong:4,stratego:4,carcassonne:4,mastermind:4,buckaroo:4,codenames:4,kingdomino:5,azul:5,wingspan:5,gloomhaven:5,agricola:5,dixit:5,diplomacy:5,mancala:5,senet:5,nine mens morris:5" },
+  { t: 2, p: "geo", q: "Name a country in Africa", list: "nigeria:1,egypt:1,kenya:1,south africa:1,morocco:1,ghana:2,ethiopia:2,tanzania:2,uganda:2,algeria:2,tunisia:2,zimbabwe:2,senegal:3,cameroon:3,libya:3,sudan:3,somalia:3,rwanda:3,zambia:3,angola:3,mozambique:3,namibia:3,botswana:3,madagascar:3,mali:3,ivory coast:4,cote d ivoire:4,niger:4,chad:4,malawi:4,congo:4,drc:4,democratic republic of the congo:4,gabon:4,benin:4,togo:4,burkina faso:4,sierra leone:4,liberia:4,eritrea:4,lesotho:4,gambia:4,guinea:4,mauritania:4,mauritius:4,burundi:4,south sudan:4,eswatini:5,swaziland:5,djibouti:5,guinea bissau:5,equatorial guinea:5,central african republic:5,comoros:5,sao tome and principe:5,cape verde:5,cabo verde:5,seychelles:5" },
+  { t: 2, p: "screen", q: "Name a Harry Potter character", list: "harry potter:1,harry:1,hermione:1,ron:1,dumbledore:1,voldemort:1,snape:1,hagrid:1,draco:2,malfoy:2,dobby:2,sirius black:2,sirius:2,neville:2,luna:2,ginny:2,mcgonagall:2,fred:2,george:2,lupin:3,bellatrix:3,dudley:3,hedwig:3,cedric:3,cho chang:3,percy:3,lucius:3,umbridge:3,quirrell:4,lockhart:4,trelawney:4,mad eye moody:4,moody:4,wormtail:4,peter pettigrew:4,kreacher:4,fleur:4,viktor krum:4,krum:4,slughorn:4,grindelwald:4,nagini:4,fawkes:4,buckbeak:4,crookshanks:4,scabbers:4,ollivander:4,filch:4,peeves:4,moaning myrtle:4,aberforth:5,winky:5,griphook:5,mrs norris:5,nearly headless nick:5,dedalus diggle:5,mundungus fletcher:5,xenophilius lovegood:5,bathilda bagshot:5,rufus scrimgeour:5" },
+  { t: 2, p: "words", q: "Name something that has keys", list: "piano:1,keyboard:1,door:1,computer:1,laptop:1,car:2,house:2,typewriter:2,keyring:2,lock:3,padlock:3,organ:3,calculator:3,map:4,accordion:4,cash register:4,safe:4,locksmith:4,janitor:4,florida:5,saxophone:5,clarinet:5,flute:5,harpsichord:5,celesta:5,jailer:5" },
 
-  { t: 3, q: "Name a country that borders only one other country", list: "portugal:1,canada:1,ireland:2,denmark:2,south korea:2,uk:2,united kingdom:2,haiti:3,dominican republic:3,monaco:3,lesotho:4,vatican city:4,vatican:4,san marino:4,gambia:4,qatar:4,brunei:5,east timor:5,timor leste:5,papua new guinea:5" },
-  { t: 3, q: "Name a country whose capital isn't its biggest city", list: "australia:1,usa:1,united states:1,america:1,canada:2,brazil:2,turkey:2,switzerland:3,new zealand:3,india:3,china:3,nigeria:3,pakistan:3,south africa:3,morocco:4,vietnam:4,tanzania:4,ivory coast:4,cote d ivoire:4,myanmar:4,kazakhstan:4,bolivia:4,ecuador:4,belize:5,benin:5,burundi:5,sri lanka:5,palau:5,liechtenstein:5,malta:5" },
-  { t: 3, q: "Name a US state that borders Canada", list: "washington:1,michigan:1,new york:1,alaska:1,montana:2,maine:2,minnesota:2,north dakota:3,vermont:3,idaho:4,new hampshire:4,ohio:5,pennsylvania:5" },
-  { t: 3, q: "Name a chemical element with a one-letter symbol", list: "hydrogen:1,oxygen:1,carbon:1,nitrogen:2,sulfur:3,sulphur:3,phosphorus:3,potassium:3,iodine:3,fluorine:3,uranium:3,boron:4,vanadium:5,tungsten:5,yttrium:5" },
-  { t: 3, q: "Name a country with a red, white and blue flag", list: "usa:1,united states:1,america:1,uk:1,united kingdom:1,france:1,netherlands:2,russia:2,australia:2,new zealand:2,norway:2,iceland:3,cuba:3,chile:3,thailand:3,czechia:3,czech republic:3,slovakia:4,slovenia:4,serbia:4,croatia:4,luxembourg:4,panama:4,costa rica:4,dominican republic:4,paraguay:4,liberia:4,north korea:4,taiwan:4,cambodia:4,laos:4,samoa:5,nepal:5,haiti:5,fiji:5,tuvalu:5" },
-  { t: 3, q: "Name a Shakespeare play", list: "hamlet:1,romeo and juliet:1,macbeth:1,othello:2,king lear:2,a midsummer night s dream:2,midsummer night s dream:2,the tempest:2,julius caesar:2,twelfth night:3,much ado about nothing:3,the merchant of venice:3,as you like it:3,the taming of the shrew:3,richard iii:3,henry v:3,antony and cleopatra:4,the winter s tale:4,coriolanus:4,measure for measure:4,all s well that ends well:4,the comedy of errors:4,love s labour s lost:4,the merry wives of windsor:4,richard ii:4,henry iv:4,titus andronicus:4,troilus and cressida:5,timon of athens:5,pericles:5,cymbeline:5,the two gentlemen of verona:5,henry vi:5,henry viii:5,king john:5,the two noble kinsmen:5" },
-  { t: 3, q: "Name a landlocked country", list: "switzerland:1,austria:1,hungary:2,czech republic:2,czechia:2,mongolia:2,nepal:2,afghanistan:2,bolivia:2,slovakia:3,serbia:3,luxembourg:3,belarus:3,bhutan:3,laos:3,kazakhstan:3,paraguay:3,ethiopia:3,uganda:3,rwanda:3,mali:3,zambia:3,zimbabwe:3,botswana:3,north macedonia:4,kosovo:4,liechtenstein:4,andorra:4,san marino:4,vatican city:4,vatican:4,moldova:4,uzbekistan:4,turkmenistan:4,kyrgyzstan:4,tajikistan:4,armenia:4,azerbaijan:4,burundi:4,south sudan:4,chad:4,niger:4,burkina faso:4,central african republic:4,malawi:4,lesotho:4,eswatini:5,swaziland:5" },
-  { t: 3, q: "Name a book by Charles Dickens", list: "oliver twist:1,a christmas carol:1,great expectations:1,david copperfield:2,a tale of two cities:2,bleak house:3,hard times:3,nicholas nickleby:3,the old curiosity shop:3,little dorrit:4,the pickwick papers:4,our mutual friend:4,dombey and son:4,martin chuzzlewit:4,barnaby rudge:5,the mystery of edwin drood:5,edwin drood:5,sketches by boz:5,the chimes:5,the cricket on the hearth:5" },
-  { t: 3, q: "Name a planet or moon in our solar system", list: "earth:1,mars:1,jupiter:1,saturn:1,moon:1,venus:2,mercury:2,neptune:2,uranus:2,pluto:3,titan:4,europa:4,io:4,ganymede:4,callisto:5,enceladus:5,triton:5,phobos:5,deimos:5,charon:5,oberon:5,titania:5,miranda:5,mimas:5,iapetus:5,rhea:5,dione:5,ceres:5" },
-  { t: 3, q: "Name a currency", list: "dollar:1,euro:1,pound:1,yen:1,peso:2,rupee:2,franc:2,yuan:2,rouble:3,ruble:3,krona:3,krone:3,lira:3,rand:3,won:3,real:3,dirham:3,dinar:3,shilling:3,baht:4,shekel:4,rupiah:4,ringgit:4,riyal:4,zloty:4,forint:4,naira:4,dong:4,sol:4,kwacha:5,cedi:5,kip:5,lari:5,dram:5,lek:5,manat:5,som:5,tenge:5,tugrik:5,kyat:5,taka:5,afghani:5,bolivar:5,colon:5,quetzal:5,lempira:5,cordoba:5,guarani:5,leu:5,lev:5,hryvnia:5,denar:5,pula:5,loti:5,kwanza:5,birr:5,ouguiya:5,dalasi:5,pataca:5,vatu:5" },
-  { t: 3, q: "Name a gas", list: "oxygen:1,hydrogen:1,carbon dioxide:1,nitrogen:1,helium:1,co2:1,methane:2,neon:2,natural gas:2,argon:3,ammonia:3,chlorine:3,carbon monoxide:3,ozone:3,propane:3,butane:3,steam:3,water vapour:3,laughing gas:3,radon:4,krypton:4,xenon:4,fluorine:4,nitrous oxide:4,sulfur dioxide:4,sulphur dioxide:4,mustard gas:4,tear gas:4,ethylene:5,acetylene:5,hydrogen sulfide:5,phosgene:5" },
-  { t: 3, q: "Name a mountain over 8,000 metres high", list: "everest:1,mount everest:1,k2:1,annapurna:3,kangchenjunga:3,lhotse:4,makalu:4,cho oyu:4,nanga parbat:4,dhaulagiri:5,manaslu:5,gasherbrum:5,gasherbrum i:5,gasherbrum ii:5,broad peak:5,shishapangma:5,shisha pangma:5" }
+  { t: 3, p: "geo", q: "Name a country that borders only one other country", list: "portugal:1,canada:1,ireland:2,denmark:2,south korea:2,uk:2,united kingdom:2,haiti:3,dominican republic:3,monaco:3,lesotho:4,vatican city:4,vatican:4,san marino:4,gambia:4,qatar:4,brunei:5,east timor:5,timor leste:5,papua new guinea:5" },
+  { t: 3, p: "geo", q: "Name a country whose capital isn't its biggest city", list: "australia:1,usa:1,united states:1,america:1,canada:2,brazil:2,turkey:2,switzerland:3,new zealand:3,india:3,china:3,nigeria:3,pakistan:3,south africa:3,morocco:4,vietnam:4,tanzania:4,ivory coast:4,cote d ivoire:4,myanmar:4,kazakhstan:4,bolivia:4,ecuador:4,belize:5,benin:5,burundi:5,sri lanka:5,palau:5,liechtenstein:5,malta:5" },
+  { t: 3, p: "geo", q: "Name a US state that borders Canada", list: "washington:1,michigan:1,new york:1,alaska:1,montana:2,maine:2,minnesota:2,north dakota:3,vermont:3,idaho:4,new hampshire:4,ohio:5,pennsylvania:5" },
+  { t: 3, p: "science", q: "Name a chemical element with a one-letter symbol", list: "hydrogen:1,oxygen:1,carbon:1,nitrogen:2,sulfur:3,sulphur:3,phosphorus:3,potassium:3,iodine:3,fluorine:3,uranium:3,boron:4,vanadium:5,tungsten:5,yttrium:5" },
+  { t: 3, p: "geo", q: "Name a country with a red, white and blue flag", list: "usa:1,united states:1,america:1,uk:1,united kingdom:1,france:1,netherlands:2,russia:2,australia:2,new zealand:2,norway:2,iceland:3,cuba:3,chile:3,thailand:3,czechia:3,czech republic:3,slovakia:4,slovenia:4,serbia:4,croatia:4,luxembourg:4,panama:4,costa rica:4,dominican republic:4,paraguay:4,liberia:4,north korea:4,taiwan:4,cambodia:4,laos:4,samoa:5,nepal:5,haiti:5,fiji:5,tuvalu:5" },
+  { t: 3, p: "screen", q: "Name a Shakespeare play", list: "hamlet:1,romeo and juliet:1,macbeth:1,othello:2,king lear:2,a midsummer night s dream:2,midsummer night s dream:2,the tempest:2,julius caesar:2,twelfth night:3,much ado about nothing:3,the merchant of venice:3,as you like it:3,the taming of the shrew:3,richard iii:3,henry v:3,antony and cleopatra:4,the winter s tale:4,coriolanus:4,measure for measure:4,all s well that ends well:4,the comedy of errors:4,love s labour s lost:4,the merry wives of windsor:4,richard ii:4,henry iv:4,titus andronicus:4,troilus and cressida:5,timon of athens:5,pericles:5,cymbeline:5,the two gentlemen of verona:5,henry vi:5,henry viii:5,king john:5,the two noble kinsmen:5" },
+  { t: 3, p: "geo", q: "Name a landlocked country", list: "switzerland:1,austria:1,hungary:2,czech republic:2,czechia:2,mongolia:2,nepal:2,afghanistan:2,bolivia:2,slovakia:3,serbia:3,luxembourg:3,belarus:3,bhutan:3,laos:3,kazakhstan:3,paraguay:3,ethiopia:3,uganda:3,rwanda:3,mali:3,zambia:3,zimbabwe:3,botswana:3,north macedonia:4,kosovo:4,liechtenstein:4,andorra:4,san marino:4,vatican city:4,vatican:4,moldova:4,uzbekistan:4,turkmenistan:4,kyrgyzstan:4,tajikistan:4,armenia:4,azerbaijan:4,burundi:4,south sudan:4,chad:4,niger:4,burkina faso:4,central african republic:4,malawi:4,lesotho:4,eswatini:5,swaziland:5" },
+  { t: 3, p: "screen", q: "Name a book by Charles Dickens", list: "oliver twist:1,a christmas carol:1,great expectations:1,david copperfield:2,a tale of two cities:2,bleak house:3,hard times:3,nicholas nickleby:3,the old curiosity shop:3,little dorrit:4,the pickwick papers:4,our mutual friend:4,dombey and son:4,martin chuzzlewit:4,barnaby rudge:5,the mystery of edwin drood:5,edwin drood:5,sketches by boz:5,the chimes:5,the cricket on the hearth:5" },
+  { t: 3, p: "science", q: "Name a planet or moon in our solar system", list: "earth:1,mars:1,jupiter:1,saturn:1,moon:1,venus:2,mercury:2,neptune:2,uranus:2,pluto:3,titan:4,europa:4,io:4,ganymede:4,callisto:5,enceladus:5,triton:5,phobos:5,deimos:5,charon:5,oberon:5,titania:5,miranda:5,mimas:5,iapetus:5,rhea:5,dione:5,ceres:5" },
+  { t: 3, p: "geo", q: "Name a currency", list: "dollar:1,euro:1,pound:1,yen:1,peso:2,rupee:2,franc:2,yuan:2,rouble:3,ruble:3,krona:3,krone:3,lira:3,rand:3,won:3,real:3,dirham:3,dinar:3,shilling:3,baht:4,shekel:4,rupiah:4,ringgit:4,riyal:4,zloty:4,forint:4,naira:4,dong:4,sol:4,kwacha:5,cedi:5,kip:5,lari:5,dram:5,lek:5,manat:5,som:5,tenge:5,tugrik:5,kyat:5,taka:5,afghani:5,bolivar:5,colon:5,quetzal:5,lempira:5,cordoba:5,guarani:5,leu:5,lev:5,hryvnia:5,denar:5,pula:5,loti:5,kwanza:5,birr:5,ouguiya:5,dalasi:5,pataca:5,vatu:5" },
+  { t: 3, p: "science", q: "Name a gas", list: "oxygen:1,hydrogen:1,carbon dioxide:1,nitrogen:1,helium:1,co2:1,methane:2,neon:2,natural gas:2,argon:3,ammonia:3,chlorine:3,carbon monoxide:3,ozone:3,propane:3,butane:3,steam:3,water vapour:3,laughing gas:3,radon:4,krypton:4,xenon:4,fluorine:4,nitrous oxide:4,sulfur dioxide:4,sulphur dioxide:4,mustard gas:4,tear gas:4,ethylene:5,acetylene:5,hydrogen sulfide:5,phosgene:5" },
+  { t: 3, p: "geo", q: "Name a mountain over 8,000 metres high", list: "everest:1,mount everest:1,k2:1,annapurna:3,kangchenjunga:3,lhotse:4,makalu:4,cho oyu:4,nanga parbat:4,dhaulagiri:5,manaslu:5,gasherbrum:5,gasherbrum i:5,gasherbrum ii:5,broad peak:5,shishapangma:5,shisha pangma:5" },
+  { t: 1, p: "food", q: "Name a cheese", list: "cheddar:1,brie:1,mozzarella:1,parmesan:1,cream cheese:2,feta:2,camembert:2,gouda:2,stilton:2,edam:2,halloumi:2,ricotta:3,mascarpone:3,gorgonzola:3,roquefort:3,emmental:3,gruyere:3,manchego:3,wensleydale:3,red leicester:3,cottage cheese:3,paneer:3,pecorino:3,burrata:3,comte:4,jarlsberg:4,provolone:4,havarti:4,monterey jack:4,double gloucester:4,lancashire:4,caerphilly:4,taleggio:4,fontina:4,raclette:4,reblochon:4,boursin:4,cheshire:4,dolcelatte:4,queso fresco:4,limburger:5,epoisses:5,munster:5,stinking bishop:5,casu marzu:5,cotija:5,labneh:5,brunost:5,oaxaca:5,mimolette:5,vacherin:5" },
+  { t: 1, p: "food", q: "Name a herb or spice", list: "pepper:1,cinnamon:1,basil:1,mint:1,oregano:2,paprika:2,cumin:2,ginger:2,turmeric:2,garlic:2,rosemary:2,thyme:2,parsley:2,chilli:2,nutmeg:3,coriander:3,cilantro:3,dill:3,sage:3,cloves:3,cardamom:3,saffron:3,bay leaf:3,chives:3,vanilla:3,star anise:4,fennel:4,tarragon:4,marjoram:4,allspice:4,mustard seed:4,cayenne:4,lemongrass:4,fenugreek:4,sumac:4,caraway:4,za atar:5,asafoetida:5,galangal:5,mace:5,nigella:5,lovage:5,epazote:5,annatto:5,sichuan pepper:5" },
+  { t: 1, p: "food", q: "Name a dessert", list: "cake:1,ice cream:1,cheesecake:1,brownie:1,apple pie:1,tiramisu:2,pavlova:2,trifle:2,crumble:2,creme brulee:2,chocolate mousse:2,sticky toffee pudding:2,profiteroles:3,eton mess:3,banoffee pie:3,panna cotta:3,baklava:3,jelly:3,key lime pie:3,lemon tart:3,rice pudding:3,sundae:3,bread and butter pudding:3,black forest gateau:3,churros:3,macarons:3,eclair:3,souffle:4,tarte tatin:4,knickerbocker glory:4,spotted dick:4,baked alaska:4,cannoli:4,mochi:4,gulab jamun:4,kulfi:4,flan:4,creme caramel:4,pastel de nata:4,tres leches:4,zabaglione:5,clafoutis:5,semifreddo:5,sachertorte:5,kheer:5,halo halo:5,bingsu:5,basbousa:5,knafeh:5,malva pudding:5,lamington:5" },
+  { t: 2, p: "food", q: "Name a cocktail", list: "mojito:1,margarita:1,martini:1,pina colada:1,cosmopolitan:2,daiquiri:2,old fashioned:2,negroni:2,bloody mary:2,espresso martini:2,long island iced tea:2,sex on the beach:2,aperol spritz:2,gin and tonic:2,manhattan:3,cuba libre:3,caipirinha:3,tequila sunrise:3,mai tai:3,moscow mule:3,white russian:3,pimms:3,mimosa:3,bellini:3,sangria:3,whisky sour:3,pisco sour:4,sidecar:4,dark and stormy:4,paloma:4,french 75:4,tom collins:4,gimlet:4,mint julep:4,zombie:4,bramble:4,hurricane:4,singapore sling:4,rusty nail:4,kir royale:4,sazerac:5,grasshopper:5,boulevardier:5,aviation:5,corpse reviver:5,vesper:5,last word:5,penicillin:5,hanky panky:5" },
+  { t: 2, p: "nature", q: "Name a bird that can't fly", list: "penguin:1,ostrich:1,emu:1,kiwi:2,dodo:2,cassowary:3,rhea:4,kakapo:4,moa:4,takahe:5,steamer duck:5,flightless cormorant:5,great auk:5,weka:5,elephant bird:5" },
+  { t: 1, p: "nature", q: "Name an animal that lives in the ocean", list: "shark:1,whale:1,dolphin:1,fish:1,octopus:2,jellyfish:2,crab:2,starfish:2,seal:2,turtle:2,sea turtle:2,squid:2,lobster:2,orca:2,shrimp:2,stingray:3,seahorse:3,eel:3,clownfish:3,penguin:3,walrus:3,manatee:3,sea lion:3,tuna:3,plankton:3,narwhal:4,barracuda:4,swordfish:4,marlin:4,sea urchin:4,coral:4,manta ray:4,anglerfish:4,pufferfish:4,cuttlefish:4,krill:4,lionfish:4,beluga:4,dugong:5,nudibranch:5,sea cucumber:5,oarfish:5,sunfish:5,vampire squid:5,blobfish:5,hagfish:5,sea pen:5,isopod:5,frilled shark:5,goblin shark:5" },
+  { t: 1, p: "nature", q: "Name an insect", list: "ant:1,bee:1,butterfly:1,fly:1,ladybird:1,ladybug:1,mosquito:1,beetle:2,wasp:2,cricket:2,grasshopper:2,dragonfly:2,moth:2,cockroach:2,flea:2,bumblebee:2,termite:3,caterpillar:3,locust:3,earwig:3,aphid:3,firefly:3,stick insect:3,praying mantis:3,hornet:3,gnat:3,weevil:4,cicada:4,mayfly:4,damselfly:4,silverfish:4,louse:4,midge:4,dung beetle:4,stag beetle:4,scarab:4,lacewing:5,water boatman:5,pond skater:5,katydid:5,thrips:5,hercules beetle:5" },
+  { t: 2, p: "nature", q: "Name an animal beginning with K", list: "kangaroo:1,koala:1,kitten:2,kiwi:2,killer whale:2,kingfisher:3,komodo dragon:3,kookaburra:3,kestrel:3,koi:3,king cobra:3,kudu:4,kite:4,krill:4,kangaroo rat:4,kinkajou:5,kakapo:5,kea:5,kiang:5,kittiwake:5,klipspringer:5,kowari:5" },
+  { t: 1, p: "nature", q: "Name a tree", list: "oak:1,pine:1,apple:1,palm:1,maple:1,birch:2,willow:2,elm:2,ash:2,beech:2,cherry:2,fir:2,christmas tree:2,spruce:3,cedar:3,yew:3,redwood:3,sequoia:3,chestnut:3,sycamore:3,poplar:3,cypress:3,eucalyptus:3,olive:3,holly:3,hazel:3,linden:4,rowan:4,hawthorn:4,alder:4,larch:4,baobab:4,magnolia:4,hornbeam:4,mahogany:4,teak:4,banyan:4,jacaranda:4,juniper:4,acacia:4,monkey puzzle:4,ginkgo:5,dragon blood tree:5,joshua tree:5,bristlecone pine:5,wollemi pine:5,kapok:5,sweetgum:5,tupelo:5" },
+  { t: 2, p: "screen", q: "Name a James Bond film", list: "skyfall:1,goldfinger:1,casino royale:1,dr no:2,spectre:2,no time to die:2,goldeneye:2,from russia with love:2,thunderball:3,quantum of solace:3,die another day:3,tomorrow never dies:3,the world is not enough:3,live and let die:3,moonraker:3,the spy who loved me:3,you only live twice:3,diamonds are forever:3,the man with the golden gun:3,a view to a kill:4,licence to kill:4,octopussy:4,for your eyes only:4,the living daylights:4,on her majesty s secret service:4,never say never again:5" },
+  { t: 1, p: "screen", q: "Name a Disney or Pixar animated film", list: "frozen:1,the lion king:1,aladdin:1,moana:1,cinderella:1,snow white:1,beauty and the beast:1,the little mermaid:1,toy story:1,tangled:2,encanto:2,mulan:2,zootopia:2,zootropolis:2,bambi:2,dumbo:2,pinocchio:2,peter pan:2,the jungle book:2,sleeping beauty:2,lady and the tramp:2,101 dalmatians:2,pocahontas:2,finding nemo:2,hercules:3,tarzan:3,lilo and stitch:3,big hero 6:3,wreck it ralph:3,the princess and the frog:3,alice in wonderland:3,robin hood:3,the aristocats:3,fantasia:3,the hunchback of notre dame:3,up:3,coco:3,inside out:3,cars:3,the incredibles:3,monsters inc:3,the rescuers:4,the fox and the hound:4,the great mouse detective:4,atlantis the lost empire:4,treasure planet:4,brother bear:4,the emperor s new groove:4,raya and the last dragon:4,wish:4,the sword in the stone:4,ratatouille:4,wall e:4,brave:4,soul:4,luca:4,turning red:4,bolt:4,strange world:5,meet the robinsons:5,home on the range:5,chicken little:5,the black cauldron:5,saludos amigos:5,the three caballeros:5,elemental:5,onward:5,a bug s life:5" },
+  { t: 2, p: "words", q: "Name a word that sounds like a letter of the alphabet", list: "bee:1,sea:1,see:1,eye:1,pea:1,tea:1,tee:1,you:1,why:1,are:2,queue:2,cue:2,jay:2,oh:2,owe:2,pee:2,ewe:3,yew:3,ex:3,aye:3,gee:3,dee:4,kay:4,el:4,em:4,en:4,es:4,zed:4,aitch:4,wye:5" },
+  { t: 2, p: "words", q: "Name a word ending in '-ology'", list: "biology:1,psychology:1,technology:1,geology:2,zoology:2,astrology:2,sociology:2,archaeology:2,apology:2,theology:3,anthology:3,ecology:3,mythology:3,criminology:3,terminology:3,ideology:3,chronology:3,methodology:3,radiology:3,cardiology:3,neurology:3,dermatology:3,pathology:3,meteorology:3,oncology:4,ornithology:4,entomology:4,etymology:4,mineralogy:4,musicology:4,gynaecology:4,gynecology:4,virology:4,immunology:4,toxicology:4,seismology:4,numerology:4,phrenology:5,scatology:5,eschatology:5,ufology:5,oenology:5,vexillology:5,speleology:5,dendrochronology:5,campanology:5,cryptozoology:5,phenomenology:5,deontology:5,trichology:5" },
+  { t: 3, p: "words", q: "Name a word with a Q that isn't followed by a U", list: "qatar:1,iraq:1,qi:2,qwerty:2,burqa:2,niqab:3,qigong:3,qantas:3,qat:4,tranq:4,qadi:5,qanat:5,faqir:5,suq:5,qintar:5,qoph:5,talaq:5,sheqel:5" },
+  { t: 1, p: "words", q: "Name a compound word that starts with 'sun'", list: "sunflower:1,sunshine:1,sunglasses:1,sunset:1,sunrise:1,sunburn:1,sunscreen:1,sunday:2,sunbathe:2,sunlight:2,sunbeam:2,suntan:2,sundial:3,sunroof:3,sunbed:3,sundown:3,sunspot:3,sunstroke:3,sunblock:3,sundae:3,sunlounger:4,sundress:4,sunhat:4,sunfish:4,sunlamp:4,sunbird:5,sunup:5,sunporch:5" },
+  { t: 2, p: "words", q: "Name a word with a double Z in it", list: "pizza:1,buzz:1,jazz:1,fizz:1,puzzle:1,dizzy:2,fuzzy:2,drizzle:2,sizzle:2,blizzard:2,nozzle:3,muzzle:3,grizzly:3,guzzle:3,nuzzle:3,jacuzzi:3,mozzarella:3,dazzle:3,frazzled:4,embezzle:4,mezzanine:4,paparazzi:4,piazza:4,bedazzle:4,buzzard:4,razzle:4,fizzle:4,pizzazz:5,razzmatazz:5,intermezzo:5,schnozz:5,palazzo:5,mezzo:5,scuzzy:5" },
+  { t: 2, p: "science", q: "Name a bone in the human body", list: "skull:1,femur:1,rib:1,spine:1,jaw:1,tibia:2,fibula:2,pelvis:2,humerus:2,radius:2,ulna:2,kneecap:2,patella:2,collarbone:2,clavicle:2,sternum:2,vertebra:2,jawbone:2,mandible:3,scapula:3,shoulder blade:3,coccyx:3,tailbone:3,cranium:3,phalanges:3,hip bone:3,maxilla:4,metacarpal:4,metatarsal:4,tarsal:4,carpal:4,hyoid:4,sacrum:4,ilium:4,ischium:5,pubis:5,stapes:5,stirrup:5,incus:5,anvil:5,malleus:5,hammer:5,scaphoid:5,lunate:5,talus:5,calcaneus:5,cuboid:5,navicular:5,sphenoid:5,ethmoid:5,zygomatic:5,vomer:5,lacrimal:5" },
+  { t: 1, p: "science", q: "Name a dinosaur", list: "t rex:1,tyrannosaurus rex:1,tyrannosaurus:1,triceratops:1,velociraptor:1,stegosaurus:1,brachiosaurus:2,diplodocus:2,pterodactyl:2,spinosaurus:2,ankylosaurus:2,brontosaurus:2,raptor:2,iguanodon:3,allosaurus:3,apatosaurus:3,parasaurolophus:3,pachycephalosaurus:3,dilophosaurus:3,mosasaurus:3,plesiosaurus:3,megalosaurus:4,gallimimus:4,compsognathus:4,carnotaurus:4,baryonyx:4,oviraptor:4,deinonychus:4,giganotosaurus:4,argentinosaurus:4,therizinosaurus:4,microraptor:4,protoceratops:4,utahraptor:4,maiasaura:5,troodon:5,amargasaurus:5,nodosaurus:5,coelophysis:5,herrerasaurus:5,eoraptor:5,kentrosaurus:5,corythosaurus:5,styracosaurus:5" },
+  { t: 1, p: "science", q: "Name a famous scientist", list: "einstein:1,albert einstein:1,newton:1,isaac newton:1,darwin:1,charles darwin:1,marie curie:1,curie:1,stephen hawking:1,hawking:1,galileo:1,tesla:2,nikola tesla:2,edison:2,thomas edison:2,copernicus:2,pasteur:3,louis pasteur:3,mendel:3,faraday:3,michael faraday:3,alan turing:3,turing:3,rosalind franklin:3,ada lovelace:3,bohr:3,niels bohr:3,heisenberg:3,schrodinger:3,kepler:3,hubble:3,oppenheimer:3,fleming:3,alexander fleming:3,feynman:4,richard feynman:4,jenner:4,lister:4,dalton:4,mendeleev:4,rutherford:4,maxwell:4,planck:4,fermi:4,hooke:4,boyle:4,dirac:5,lavoisier:5,linnaeus:5,lise meitner:5,meitner:5,emmy noether:5,noether:5,chandrasekhar:5,ramanujan:5,tu youyou:5,hypatia:5,avicenna:5,ibn sina:5,al khwarizmi:5,ibn al haytham:5,alhazen:5" },
+  { t: 3, p: "science", q: "Name a constellation", list: "orion:1,big dipper:1,the plough:2,ursa major:2,leo:2,scorpio:2,taurus:2,gemini:2,aries:2,cancer:2,virgo:2,libra:2,sagittarius:2,capricorn:2,aquarius:2,pisces:2,great bear:3,little dipper:3,ursa minor:3,cassiopeia:3,scorpius:3,capricornus:3,andromeda:3,pegasus:3,southern cross:3,cygnus:4,lyra:4,draco:4,hercules:4,perseus:4,crux:4,centaurus:4,aquila:4,canis major:4,cepheus:5,auriga:5,bootes:5,corona borealis:5,ophiuchus:5,monoceros:5,lepus:5,vela:5,carina:5,puppis:5,pavo:5,tucana:5,fornax:5" },
+  { t: 3, p: "science", q: "Name a part of a cell", list: "nucleus:1,mitochondria:1,mitochondrion:1,cell membrane:2,membrane:2,cytoplasm:2,ribosome:2,chloroplast:2,cell wall:2,vacuole:3,golgi apparatus:3,golgi:3,endoplasmic reticulum:3,lysosome:3,dna:3,chromosome:3,nucleolus:4,centriole:4,cytoskeleton:4,vesicle:4,flagellum:4,cilia:4,peroxisome:5,centrosome:5,chromatin:5,plasmid:5" },
+  { t: 2, p: "sport", q: "Name a Winter Olympic sport", list: "skiing:1,ice hockey:1,hockey:1,figure skating:1,snowboarding:1,speed skating:2,curling:2,bobsleigh:2,bobsled:2,ski jumping:2,luge:3,skeleton:3,biathlon:3,slalom:3,downhill:3,cross country skiing:3,alpine skiing:3,nordic combined:4,freestyle skiing:4,moguls:4,short track:4,halfpipe:4,big air:4,aerials:4,super g:4,ski mountaineering:5" },
+  { t: 1, p: "sport", q: "Name a card game", list: "poker:1,snap:1,blackjack:1,solitaire:1,uno:1,patience:2,rummy:2,bridge:2,go fish:2,old maid:3,cheat:3,crazy eights:3,whist:3,cribbage:3,canasta:3,hearts:3,spades:3,gin rummy:3,pontoon:3,baccarat:3,war:3,euchre:4,president:4,pinochle:4,spit:4,slapjack:4,beggar my neighbour:4,sevens:4,newmarket:5,skat:5,bezique:5,piquet:5,belote:5,chase the ace:5,nertz:5,durak:5,briscola:5,scopa:5,tarot:5,cassino:5,hanafuda:5" },
+  { t: 2, p: "sport", q: "Name a football club in England", list: "manchester united:1,man united:1,liverpool:1,arsenal:1,chelsea:1,manchester city:1,man city:1,tottenham:1,tottenham hotspur:1,spurs:1,newcastle:2,newcastle united:2,everton:2,aston villa:2,west ham:2,leeds:2,leeds united:2,leicester:2,leicester city:2,brighton:3,wolves:3,wolverhampton wanderers:3,crystal palace:3,fulham:3,southampton:3,nottingham forest:3,brentford:3,bournemouth:3,burnley:3,sunderland:3,sheffield united:3,middlesbrough:3,derby county:4,west brom:4,west bromwich albion:4,norwich:4,ipswich:4,stoke:4,blackburn rovers:4,bolton:4,wigan:4,watford:4,qpr:4,queens park rangers:4,portsmouth:4,coventry:4,hull:4,millwall:4,charlton:4,reading:4,luton:4,plymouth argyle:4,swindon:5,tranmere rovers:5,accrington stanley:5,crewe alexandra:5,forest green rovers:5,exeter city:5,grimsby town:5,barrow:5,harrogate town:5,salford city:5" },
+  { t: 1, p: "sport", q: "Name a sport played with a racket or bat", list: "tennis:1,cricket:1,baseball:1,badminton:1,table tennis:1,ping pong:1,squash:2,rounders:2,softball:3,padel:3,racquetball:3,pickleball:3,beach tennis:4,paddle tennis:4,pelota:4,jai alai:5,real tennis:5,stoolball:5,platform tennis:5" },
+  { t: 1, p: "sport", q: "Name an athletics event", list: "100m:1,100 metres:1,sprint:1,marathon:1,long jump:1,high jump:1,javelin:2,shot put:2,hurdles:2,relay:2,pole vault:2,discus:2,triple jump:2,400m:2,800m:2,1500m:2,hammer:3,hammer throw:3,decathlon:3,heptathlon:3,steeplechase:3,mile:3,5000m:3,10000m:3,cross country:3,race walk:4,race walking:4,pentathlon:4" },
+  { t: 2, p: "sport", q: "Name a martial art", list: "karate:1,judo:1,kung fu:1,taekwondo:1,boxing:2,jiu jitsu:2,kickboxing:2,muay thai:2,wrestling:2,aikido:3,brazilian jiu jitsu:3,krav maga:3,capoeira:3,sumo:3,tai chi:3,kendo:4,hapkido:4,wing chun:4,sambo:4,jeet kune do:4,savate:5,silat:5,pencak silat:5,kalaripayattu:5,bartitsu:5,systema:5,escrima:5,arnis:5,vovinam:5,bokator:5" },
+  { t: 3, p: "sport", q: "Name a city that has hosted the Olympics", list: "london:1,paris:1,tokyo:1,beijing:1,los angeles:1,rio:2,rio de janeiro:2,sydney:2,athens:2,barcelona:2,atlanta:3,moscow:3,seoul:3,munich:3,montreal:3,mexico city:3,rome:3,berlin:3,sochi:3,vancouver:3,amsterdam:4,helsinki:4,melbourne:4,stockholm:4,salt lake city:4,turin:4,lillehammer:4,nagano:4,calgary:4,sarajevo:4,lake placid:4,innsbruck:4,oslo:4,pyeongchang:4,antwerp:5,st louis:5,grenoble:5,sapporo:5,squaw valley:5,cortina d ampezzo:5,cortina:5,st moritz:5,chamonix:5,garmisch partenkirchen:5,albertville:5" }
 ].map(q => ({ ...q, answers: q.list.split(",").map(x => { const [a, s] = x.split(":"); return { a, s: +s }; }) }));
 
 // Today's 12: 4 easy, 4 medium, 4 hard, chosen by the date so everyone gets the same set each day.
@@ -622,13 +664,38 @@ function onArrive() {
   if (targetP >= GOAL) { burst(); toast("🏠 YOU MADE IT!"); }
 }
 
+const PACKS = [
+  { id: "geo", name: "GEOGRAPHY", icon: "🌍" }, { id: "food", name: "FOOD & DRINK", icon: "🍕" },
+  { id: "nature", name: "ANIMALS & NATURE", icon: "🦊" }, { id: "screen", name: "FILMS, BOOKS & MUSIC", icon: "🎬" },
+  { id: "words", name: "WORDPLAY", icon: "🔤" }, { id: "science", name: "SCIENCE & SPACE", icon: "🔭" },
+  { id: "sport", name: "SPORT & GAMES", icon: "🏆" }
+];
+function packSet(id) {
+  const list = POOL.filter(q => q.p === id);
+  const r = rng(DAY_NO * 31 + id.length * 977);                      // vary the pick day to day
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list.slice(0, PER_ROUND).sort((a, b) => a.t - b.t);         // easier first
+}
+let mode = { type: "daily" };
+function renderPacks() {
+  $("packList").innerHTML = PACKS.map(pk => {
+    const n = Math.min(PER_ROUND, POOL.filter(q => q.p === pk.id).length);
+    return `<button class="pack" data-id="${pk.id}"><span class="pi">${pk.icon}</span><span class="pn">${pk.name}</span><span class="pc">${n} prompts</span></button>`;
+  }).join("");
+  $("packList").querySelectorAll(".pack").forEach(b => b.onclick = () => { mode = { type: "pack", id: b.dataset.id }; startGame(); });
+}
+function showMenu() {
+  ["endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
+  $("caption").classList.add("hidden");
+  $("startOverlay").classList.remove("hidden");
+}
 function startGame() {
-  order = dailySet(DAY_NO);                         // new 12 each day, getting harder as you go
+  order = mode.type === "daily" ? dailySet(DAY_NO) : packSet(mode.id);   // daily: new 12 each day, getting harder
   idx = 0; score = 0; best = 0; hit = new Set(); log = [];
   displayP = 0; targetP = 0; floats = []; confetti = []; resetCoins(); $("coins").textContent = 0; pendingPts = null;
   $("score").textContent = 0; $("qtotal").textContent = order.length;
   $("stageName").textContent = stageName(0); updateDistance(); $("bestChip").textContent = "—";
-  $("startOverlay").classList.add("hidden"); $("endOverlay").classList.add("hidden");
+  ["startOverlay", "endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
   $("caption").classList.remove("hidden");
   showQuestion();
 }
@@ -661,26 +728,86 @@ function runTimer() {
   timerRaf = requestAnimationFrame(tick);
 }
 
-const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-  .replace(/[^a-z0-9 ]/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();
-const sing = s => s.replace(/(ies)$/, "y").replace(/(es|s)$/, "");
-function lev(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return 2;
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
+// ---------- Answer matching: forgiving about case, accents, punctuation, "the/a", plurals, typos and any script ----------
+const STOP = new Set(["the", "a", "an", "of", "and", "le", "la", "les", "l", "el", "los", "las", "il", "lo", "der", "die", "das", "de", "del", "di", "du"]);
+const norm = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/&/g, " and ").replace(/\bst\b\.?/g, "saint").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+const sing = w => w.length > 3 ? w.replace(/ies$/, "y").replace(/(ches|shes|xes|ses|zes)$/, m => m.slice(0, -2)).replace(/s$/, "") : w;
+const keyOf = s => norm(s).split(" ").filter(w => w && !STOP.has(w)).map(sing).join(" ");
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function keysFor(item) {
+  if (!item._keys) item._keys = item.answers.map(x => ({ ...x, k: keyOf(x.a) })).filter(x => x.k);
+  return item._keys;
 }
 function match(item, typed) {
-  const t = norm(typed); if (!t) return null;
-  const cands = item.answers.map(x => ({ ...x, n: norm(x.a) }));
-  return cands.find(c => c.n === t)
-    || cands.find(c => sing(c.n) === sing(t))
-    || (t.length >= 5 ? cands.find(c => c.n.length >= 5 && lev(c.n, t) <= 1) : null)
-    || (t.length >= 8 ? cands.find(c => c.n.includes(t)) : null)
-    || null;
+  const t = keyOf(typed); if (!t) return null;
+  const cands = keysFor(item);
+  const exact = cands.filter(c => c.k === t);
+  if (exact.length) return exact.reduce((a, b) => (b.s > a.s ? b : a));
+  const tight = t.replace(/ /g, "");
+  const joined = cands.find(c => c.k.replace(/ /g, "") === tight);            // "sun flower" = "sunflower"
+  if (joined) return joined;
+  const max = t.length <= 4 ? 0 : t.length <= 7 ? 1 : Math.floor(t.length * 0.2);
+  let best = null, bestD = max + 1;
+  if (max) for (const c of cands) { const d = lev(c.k, t, max); if (d < bestD) { bestD = d; best = c; } }
+  if (best) return best;
+  if (t.length >= 6) {                                                          // "dragon tattoo", "millennium the girl with the dragon tattoo"
+    const inside = cands.filter(c => c.k.length >= 6 && (c.k.includes(t) || t.includes(c.k)));
+    if (inside.length) return inside.reduce((a, b) => (b.k.length > a.k.length ? b : a));
+  }
+  return null;
 }
+
+// ---------- Country names in many languages, from the browser's own data ----------
+(function addCountryNamesInOtherLanguages() {
+  if (!(window.Intl && Intl.DisplayNames)) return;
+  const LOCALES = ["fr", "de", "es", "it", "pt", "nl", "sv", "nb", "da", "fi", "pl", "cs", "sk", "hu", "ro", "tr", "el", "ru", "uk", "bg", "sr", "hr", "sl", "lt", "lv", "et", "ar", "he", "fa", "hi", "bn", "ur", "ja", "zh", "zh-Hant", "ko", "th", "vi", "id", "ms", "fil", "sw", "am", "ga", "cy", "is", "ca", "eu", "af", "zu"];
+  let en;
+  try { en = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }); } catch (e) { return; }
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", codeByKey = {};
+  const skip = new Set(["EU", "EZ", "UN", "ZZ", "QO", "XA", "XB", "XK"]);
+  for (const x of A) for (const y of A) {
+    const c = x + y; if (skip.has(c)) continue;
+    const n = en.of(c); if (!n || n === c) continue;
+    codeByKey[keyOf(n.replace(/\(.*?\)/g, ""))] = c;
+  }
+  Object.assign(codeByKey, {
+    [keyOf("usa")]: "US", [keyOf("america")]: "US", [keyOf("united states")]: "US", [keyOf("uk")]: "GB", [keyOf("united kingdom")]: "GB",
+    [keyOf("drc")]: "CD", [keyOf("democratic republic of the congo")]: "CD", [keyOf("congo")]: "CG", [keyOf("ivory coast")]: "CI",
+    [keyOf("cote d ivoire")]: "CI", [keyOf("czech republic")]: "CZ", [keyOf("swaziland")]: "SZ", [keyOf("east timor")]: "TL",
+    [keyOf("timor leste")]: "TL", [keyOf("vatican")]: "VA", [keyOf("vatican city")]: "VA", [keyOf("holland")]: "NL", [keyOf("bosnia")]: "BA",
+    [keyOf("bosnia and herzegovina")]: "BA", [keyOf("burma")]: "MM", [keyOf("myanmar")]: "MM", [keyOf("cabo verde")]: "CV", [keyOf("cape verde")]: "CV",
+    [keyOf("uae")]: "AE", [keyOf("south korea")]: "KR", [keyOf("north korea")]: "KP", [keyOf("kosovo")]: "XK", [keyOf("saint kitts and nevis")]: "KN",
+    [keyOf("saint vincent and the grenadines")]: "VC", [keyOf("antigua and barbuda")]: "AG", [keyOf("sao tome and principe")]: "ST",
+    [keyOf("north macedonia")]: "MK", [keyOf("eswatini")]: "SZ", [keyOf("central african republic")]: "CF", [keyOf("guinea bissau")]: "GW"
+  });
+  const names = {};
+  const dn = LOCALES.map(l => { try { return new Intl.DisplayNames([l], { type: "region", fallback: "none" }); } catch (e) { return null; } }).filter(Boolean);
+  const localNames = code => names[code] || (names[code] = [...new Set(dn.map(d => { try { return d.of(code); } catch (e) { return null; } }).filter(Boolean))]);
+  for (const item of POOL) {
+    if (!/countr/i.test(item.q)) continue;
+    const extra = [];
+    for (const ans of item.answers) {
+      const code = codeByKey[keyOf(ans.a)];
+      if (code) for (const n of localNames(code)) extra.push({ a: n, s: ans.s, shown: ans.a });
+    }
+    item.answers.push(...extra);
+    item._keys = null;
+  }
+})();
 
 function submitTyped() {
   if (answered) return;
@@ -699,7 +826,7 @@ function answer(hitAns, typed) {
   log.push({ q: item.q, typed: timeout ? "" : typed, matched: hitAns ? hitAns.a : null, s, timeout,
     top: item.answers.filter(x => x.s === 5).slice(0, 3).map(x => x.a) });
   $("typed").disabled = true; $("submitBtn").disabled = true;
-  const steps = STEPS[s];
+  const steps = Math.round(STEPS[s] * PER_ROUND / order.length);   // shorter packs take longer strides
   const pts = POINTS[s]; best = Math.max(best, s);
   log[log.length - 1].pts = pts;
   if (pendingPts) showPoints(pendingPts.pts, pendingPts.s);   // previous popup not shown yet
@@ -745,7 +872,7 @@ function endGame() {
   $("endScore").textContent = score + " PTS";
   $("endRank").textContent = score >= 750 ? "🥇 TRAIL BLAZER" : score >= 450 ? "🥈 EXPLORER" : "🥉 WANDERER";
   // Today's players: simulated for the mockup (seeded by date) until scores are saved on a server
-  const day = new Date().toISOString().slice(0, 10);
+  const day = new Date().toISOString().slice(0, 10) + (mode.type === "pack" ? mode.id : "");
   const dr = rng([...day].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
   const players = 1500 + Math.floor(dr() * 1500), dist = [0.12, 0.2, 0.24, 0.22, 0.14, 0.08];
   let below = 0, equal = 0;
@@ -755,7 +882,7 @@ function endGame() {
     if (sc < score) below++; else if (sc === score) equal++;
   }
   const pctBeat = Math.round((below + equal / 2) / players * 100);
-  $("beat").textContent = `Better than ${pctBeat}% of today's ${players.toLocaleString()} hikers`;
+  $("beat").textContent = `Better than ${pctBeat}% of ${players.toLocaleString()} hikers ${mode.type === "pack" ? "on this pack today" : "today"}`;
   $("beatFill").style.width = "0";
   setTimeout(() => $("beatFill").style.width = pctBeat + "%", 100);
   const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -768,8 +895,11 @@ function endGame() {
 }
 
 $("trailNo").textContent = DAY_NO;
-$("startBtn").onclick = startGame;
 $("againBtn").onclick = startGame;
+$("menuBtn").onclick = showMenu;
+$("startBtn").onclick = () => { mode = { type: "daily" }; startGame(); };
+$("packsBtn").onclick = () => { renderPacks(); $("startOverlay").classList.add("hidden"); $("packsOverlay").classList.remove("hidden"); };
+$("packsBack").onclick = showMenu;
 $("submitBtn").onclick = submitTyped;
 $("nextBtn").onclick = next;
 $("typed").addEventListener("keydown", e => { if (e.key === "Enter") submitTyped(); });
