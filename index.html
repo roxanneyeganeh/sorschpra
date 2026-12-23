@@ -241,6 +241,7 @@
   }
   .typed.nope { animation: nope 0.35s steps(6); border-color: var(--bad) !important; }
   @keyframes nope { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+  .fix { color: #7fd6e0; } .fix b { font-weight: 400; color: #fff; }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -1085,10 +1086,10 @@ function match(item, typed) {
   const max = t.length <= 4 ? 0 : t.length <= 7 ? 1 : Math.floor(t.length * 0.2);
   let best = null, bestD = max + 1;
   if (max) for (const c of cands) { const d = lev(c.k, t, max); if (d < bestD) { bestD = d; best = c; } }
-  if (best) return best;
+  if (best) return { ...best, fixed: true };
   if (t.length >= 6) {                                                          // "dragon tattoo", "millennium the girl with the dragon tattoo"
     const inside = cands.filter(c => c.k.length >= 6 && (c.k.includes(t) || t.includes(c.k)));
-    if (inside.length) return inside.reduce((a, b) => (b.k.length > a.k.length ? b : a));
+    if (inside.length) return { ...inside.reduce((a, b) => (b.k.length > a.k.length ? b : a)), fixed: true };
   }
   return null;
 }
@@ -1131,21 +1132,77 @@ function match(item, typed) {
   }
 })();
 
-function submitTyped() {
-  if (answered) return;
-  const v = $("typed").value;
+// ---------- AI check for answers that aren't on the built-in list ----------
+// In the Claude preview it asks Claude directly; on the website it calls /api/judge (a Netlify function).
+const judgeCache = new Map();
+function judgePrompt(q, a, common) {
+  return `You are the answer checker for a trivia game. Players type one answer to an open-ended prompt, in any language.
+
+Prompt: "${q}"
+Player's answer: "${a}"
+Examples of the most common answers (for calibrating rarity only): ${common.join(", ") || "none"}
+
+Decide if the answer genuinely and correctly fits the prompt, meeting every condition in it. It must be a real thing that truly exists, not made up, not a joke, and not a near miss. Accept answers in any language, nicknames, and minor misspellings of real things.
+If it fits, rate how rare it is among answers people would give: 1 = very common, 2 = common, 3 = moderately known, 4 = uncommon, 5 = rare or niche.
+
+Reply with JSON only, no other text: {"valid": true or false, "name": "the answer's usual English name", "rarity": 1-5}`;
+}
+let samplePromise = null;
+function getSample() {
+  if (!(window.claude && window.claude.use)) return Promise.resolve(null);
+  if (!samplePromise) samplePromise = Promise.race([window.claude.use("sample"), new Promise(r => setTimeout(() => r(null), 5000))]).catch(() => null);
+  return samplePromise;
+}
+async function judge(item, typed) {
+  const ck = item.q + "|" + keyOf(typed);
+  if (judgeCache.has(ck)) return judgeCache.get(ck);
+  const common = item.answers.filter(x => !x.shown && x.s <= 2).slice(0, 10).map(x => x.a);
+  let res = null;
+  try {
+    const sample = await getSample();
+    if (sample) res = await sample.json(judgePrompt(item.q, typed.slice(0, 80), common), { modelTier: "default" });
+  } catch (e) { res = null; }
+  if (!res) {
+    try {
+      const r = await fetch("/api/judge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: item.q, a: typed.slice(0, 80), common }) });
+      if (r.ok) res = await r.json();
+    } catch (e) { res = null; }
+  }
+  let out = null;
+  if (res && res.valid) {
+    const rarity = Math.max(1, Math.min(5, Math.round(+res.rarity || 4)));
+    out = { a: String(res.name || typed).slice(0, 80), s: rarity, ai: true };
+    item.answers.push({ a: typed, s: rarity, shown: out.a }); item._keys = null;   // instant next time
+  }
+  if (res) judgeCache.set(ck, out);          // only remember real verdicts, not network failures
+  return out;
+}
+
+async function submitTyped() {
+  if (answered || checking) return;
+  const inp = $("typed"), v = inp.value;
   if (!v.trim()) return;
-  const hit = match(order[idx], v);
+  let hit = match(order[idx], v);
+  if (!hit) {
+    checking = true; inp.disabled = true; $("submitBtn").disabled = true;
+    paused = true; pausedAt = performance.now();                       // checking doesn't eat the player's time
+    $("feedback").innerHTML = `<span class="hint">🧭 checking the trail map…</span>`;
+    const at = idx;
+    hit = await judge(order[idx], v.trim());
+    shownAt += performance.now() - pausedAt; paused = false; checking = false;
+    if (answered || idx !== at) return;
+    inp.disabled = false; $("submitBtn").disabled = false;
+  }
   if (!hit) {                                   // not an accepted answer: let them try again while the clock runs
-    const inp = $("typed");
     tries = (tries || 0) + 1;
     $("feedback").innerHTML = `<span class="t-wrong">✖ "${v.trim().replace(/[<>&"]/g, "")}" is off trail. Try another!</span>`;
     inp.classList.remove("nope"); void inp.offsetWidth; inp.classList.add("nope");
-    inp.select();
+    inp.focus(); inp.select();
     return;
   }
   answer(hit, v.trim());
 }
+let checking = false;
 let tries = 0;
 
 const pips = s => "■".repeat(s) + "□".repeat(5 - s);
@@ -1168,6 +1225,10 @@ function answer(hitAns, typed) {
   if (timeout) html = `<span class="t-wrong">⌛ OUT OF TIME. +0 pts</span>`;
   else if (!hitAns) html = `<span class="t-wrong">✖ OFF TRAIL. +0 pts</span>`;
   else html = `<span class="${LABEL_CLASS[s]}">${pips(s)} ${LABELS[s]}${s === 5 ? "!" : "."} +${pts} pts</span>`;
+  if (hitAns) {                                  // autocorrect: show what we counted when the spelling was off
+    const nice = String(hitAns.shown || hitAns.a).replace(/\b\w/g, c => c.toUpperCase()).replace(/[<>&"]/g, "");
+    if (hitAns.fixed || (hitAns.ai && keyOf(nice) !== keyOf(typed))) html = `<span class="fix">✎ Did you mean <b>${nice}</b>? Counted it!</span><br>` + html;
+  }
   dash = s >= 4 ? 1 : 0;
   if (s) banner(LABELS[s] + (s === 5 ? "!" : ""), s);
   if (s === 5 && !settings.calm) { sceneEl.classList.remove("shake"); void sceneEl.offsetWidth; sceneEl.classList.add("shake"); }
