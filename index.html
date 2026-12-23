@@ -135,6 +135,54 @@
   .pack:hover { border-color: var(--sun); }
   .pack .pi { font-size: 26px; } .pack .pn { font-size: 18px; letter-spacing: 1px; } .pack .pc { font-size: 14px; color: var(--muted); }
   .panel .btn.ghost { margin-top: 8px; }
+
+  /* Floating question card + bottom answer bar */
+  .playing .brand { display: none; }
+  .hud .box { background: rgba(10,20,15,0.78); border: 2px solid #2c4639; padding: 6px 12px; min-width: 120px; box-shadow: 3px 3px 0 var(--shadow); }
+  .hud .center { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); text-align: center; }
+  .pips { display: flex; gap: 4px; justify-content: center; }
+  .pips i { width: 16px; height: 16px; background: rgba(10,20,15,0.8); border: 2px solid #2c4639; display: block; }
+  .pips i.cur { background: var(--sun); border-color: #fff; animation: blink 0.8s steps(2) infinite; }
+  .pips i.s0 { background: #6b4b4b; } .pips i.s1, .pips i.s2 { background: var(--sun); } .pips i.s3 { background: #9ff0c2; }
+  .pips i.s4 { background: #7fd6e0; } .pips i.s5 { background: #ffd27a; border-color: #e0513f; }
+  @keyframes blink { 50% { opacity: 0.45; } }
+  .plbl { font-size: 15px; letter-spacing: 4px; margin-top: 4px; text-shadow: 2px 2px 0 rgba(0,0,0,0.5); }
+  .qcard { position: absolute; z-index: 3; left: 50%; top: 104px; transform: translateX(-50%); width: min(640px, 92%);
+    background: rgba(10,20,15,0.9); border: 3px solid #2c4639; outline: 3px solid rgba(10,20,15,0.9); outline-offset: 3px;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.35); padding: 16px 22px 14px; }
+  .qcard::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px); }
+  .qcard.pop { animation: cardpop 0.45s steps(6); }
+  @keyframes cardpop { 0% { transform: translateX(-50%) scale(0.6); opacity: 0; } 60% { transform: translateX(-50%) scale(1.05); opacity: 1; } 100% { transform: translateX(-50%) scale(1); } }
+  .qlabel { color: var(--sun); letter-spacing: 6px; font-size: 18px; }
+  .qcard .question { font-size: clamp(28px, 6.4vw, 44px); line-height: 1; margin: 8px 0 10px; text-shadow: 3px 3px 0 #000; }
+  .qcard .feedback { font-size: 20px; min-height: 22px; }
+  .hint { color: var(--muted); letter-spacing: 3px; }
+  .caption { background: linear-gradient(to top, rgba(8,18,12,0.96) 70%, rgba(8,18,12,0)) !important; padding-top: 26px !important; }
+  .caption .answer-row { display: flex; align-items: center; gap: 12px; margin: 0; }
+  .ring { position: relative; width: 64px; height: 64px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: rgba(10,20,15,0.9); stroke-width: 4; }
+  .ring .track { stroke: #2c4639; }
+  .ring .arc { fill: none; stroke: var(--good); stroke-dasharray: 119.4; stroke-dashoffset: 0; }
+  .ring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--good); }
+  .inwrap { flex: 1; min-width: 0; }
+  .caption .typed { width: 100%; font-size: 26px; padding: 10px 14px; border-width: 3px; }
+  .caption .timer { height: 6px; border: none; margin-top: 4px; background: #1a2a22; }
+  .caption .timer::after { display: none; }
+  .caption .btn { font-size: 26px; padding: 12px 18px; }
+  #nextBtn { flex: 1; }
+  .inwrap:has(.typed.hidden) { display: none; }
+  @media (max-width: 559px) {
+    .playing .hud { top: 0; }
+    .hud .box { min-width: 0; padding: 4px 8px; } .hud .val { font-size: 22px; } .hud .mini { font-size: 13px; }
+    .hud .center { top: 78px; } .pips i { width: 10px; height: 10px; border-width: 1px; } .plbl { font-size: 12px; letter-spacing: 2px; }
+    .qcard { top: 116px; padding: 12px 14px 10px; } .qlabel { font-size: 15px; letter-spacing: 4px; }
+    .qcard .question { font-size: 30px; } .qcard .feedback { font-size: 17px; }
+    .ring { width: 54px; height: 54px; } .ring span { font-size: 24px; }
+    .caption .typed { font-size: 22px; padding: 8px 10px; } .caption .btn { font-size: 22px; padding: 10px 12px; }
+    .caption .answer-row { gap: 8px; }
+  }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -152,6 +200,7 @@
   .hud .mid { display: none !important; }
   .hud .mid-old { position: absolute; left: 0; right: 0; top: 118px; text-align: center; color: #fff; }
   #nextBtn { flex: 1; }
+  .inwrap:has(.typed.hidden) { display: none; }
   .toast { top: 120px; }
   @media (max-width: 559px) {
     .hud { top: 70px; padding: 4px 12px; } .hud .mid { display: none; } .toast { top: 160px; }
@@ -169,10 +218,11 @@
     </header>
 
     <div class="hud" id="hud">
-      <div><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
-        <div class="mini"><span id="pct">0</span>% to cabin · 🪙 <span id="coins">0</span></div></div>
+      <div class="box"><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
+        <div class="mini"><span id="pct">0</span>% · 🪙 <span id="coins">0</span></div></div>
       <div class="mid" id="stageName">FOREST EDGE</div>
-      <div class="right"><div class="lbl">SCORE</div><div class="val" id="scoreBox"><span id="score">0</span></div>
+      <div class="center hidden" id="progress"><div class="pips" id="pips"></div><div class="plbl">PROMPT <span id="qnum2">1</span> OF <span id="qtotal2">12</span></div></div>
+      <div class="box right"><div class="lbl">SCORE</div><div class="val" id="scoreBox"><span id="score">0</span></div>
         <div class="mini">BEST <span id="bestChip">—</span></div></div>
     </div>
 
@@ -180,19 +230,22 @@
     <div class="banner" id="banner"></div>
     <div class="points" id="points"></div>
 
-    <div class="caption hidden" id="caption">
-      <div class="cap-top"><span>Q <span id="qnum">1</span>/<span id="qtotal">8</span></span></div>
+    <div class="qcard hidden" id="qcard">
+      <div class="qlabel">PROMPT <span id="qnum">1</span> OF <span id="qtotal">12</span></div>
       <div class="question" id="question"></div>
-      <div class="timer-row">
-        <div class="timer"><div id="timerBar"></div></div>
-        <div class="zone" id="zone">⏱ 25s</div>
-      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="caption hidden" id="caption">
       <div class="answer-row">
-        <input id="typed" class="typed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type your answer…">
-        <button class="btn" id="submitBtn">WALK ▶</button>
+        <div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="track"/><circle cx="22" cy="22" r="19" class="arc" id="ringArc"/></svg><span id="zone">25</span></div>
+        <div class="inwrap">
+          <input id="typed" class="typed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type one answer…">
+          <div class="timer"><div id="timerBar"></div></div>
+        </div>
+        <button class="btn" id="submitBtn">RUN ▶</button>
         <button class="btn hidden" id="nextBtn">NEXT ▶</button>
       </div>
-      <div class="feedback" id="feedback"></div>
     </div>
 
     <div class="overlay" id="startOverlay">
@@ -201,7 +254,7 @@
         <div class="info">
           <div>⏱ 25 seconds per question</div>
           <div>🏔 rarer answers travel further</div>
-          <div>📅 12 new prompts every day</div>
+          <div>📅 2 new trails of 7 prompts every day</div>
         </div>
         <button class="btn wide" id="startBtn">▶ TODAY'S TRAIL ◀</button>
         <button class="btn wide ghost" id="packsBtn">🎒 THEMED PACKS</button>
@@ -239,7 +292,7 @@
 <script>
 /* ---------- Questions (placeholder set) ---------- */
 
-const GOAL = 100, LIMIT_MS = 25000, PER_ROUND = 12, TRAIL_M = 1200;
+const GOAL = 100, LIMIT_MS = 25000, PER_ROUND = 7, STEP_BASE = 12, TRAIL_M = 1200;
 const STEPS = [0, 3, 5, 7, 9, 11];
 const POINTS = [0, 10, 25, 50, 75, 100];                // points by answer strength 0-5
 let pendingPts = null;                       // steps by answer strength 0-5
@@ -603,22 +656,34 @@ const POOL = [
 // Today's 12: 4 easy, 4 medium, 4 hard, chosen by the date so everyone gets the same set each day.
 const LAUNCH_DAY = Date.UTC(2026, 11, 23) / 86400000;
 const DAY_NO = Math.floor(Date.now() / 86400000) - LAUNCH_DAY + 1;
-function dailySet(day) {
-  const pick = [], isCountry = q => /countr/i.test(q.q);
+// Each day has two trails of 7: each gets 2 easy, 3 medium and 2 hard prompts, never repeated between them.
+function dailySet(day, part) {
+  const per = { 1: 2, 2: 3, 3: 2 }, isCountry = q => /countr/i.test(q.q);
+  const picked = { 1: [], 2: [], 3: [] };
   let countries = 0;
   for (const tier of [1, 2, 3]) {
     const list = POOL.filter(q => q.t === tier);
     const r = rng(day * 7919 + tier * 104729);
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    let n = 0;
     for (const q of list) {
-      if (n === 4) break;
-      if (isCountry(q) && countries >= 3) continue;   // keep the day varied: at most 3 country prompts
+      if (picked[tier].length === per[tier] * 2) break;
+      if (isCountry(q) && countries >= 4) continue;        // keep the day varied: at most 4 country prompts across both trails
       if (isCountry(q)) countries++;
-      pick.push(q); n++;
+      picked[tier].push(q);
     }
   }
-  return pick;
+  const half = tier => part === 1 ? picked[tier].slice(0, per[tier]) : picked[tier].slice(per[tier]);
+  return [...half(1), ...half(2), ...half(3)];
+}
+
+// Which of today's trails are done (kept in this browser only)
+const TODAY_KEY = "sorschpra-" + new Date().toISOString().slice(0, 10);
+function doneToday() { try { return JSON.parse(localStorage.getItem(TODAY_KEY) || "[]"); } catch (e) { return []; } }
+function markDone(part) { try { const d = doneToday(); if (!d.includes(part)) d.push(part); localStorage.setItem(TODAY_KEY, JSON.stringify(d)); } catch (e) {} }
+function nextPart() { const d = doneToday(); return !d.includes(1) ? 1 : !d.includes(2) ? 2 : 0; }
+function refreshStartButton() {
+  const n = nextPart(), btn = $("startBtn");
+  btn.textContent = n === 1 ? "▶ TODAY'S TRAIL ◀" : n === 2 ? "▶ TODAY'S TRAIL 2 ◀" : "✔ DONE FOR TODAY · PLAY AGAIN";
 }
 
 /* ---------- Game state ---------- */
@@ -676,7 +741,7 @@ function packSet(id) {
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   return list.slice(0, PER_ROUND).sort((a, b) => a.t - b.t);         // easier first
 }
-let mode = { type: "daily" };
+let mode = { type: "daily", part: 1 };
 function renderPacks() {
   $("packList").innerHTML = PACKS.map(pk => {
     const n = Math.min(PER_ROUND, POOL.filter(q => q.p === pk.id).length);
@@ -685,27 +750,31 @@ function renderPacks() {
   $("packList").querySelectorAll(".pack").forEach(b => b.onclick = () => { mode = { type: "pack", id: b.dataset.id }; startGame(); });
 }
 function showMenu() {
+  refreshStartButton();
   ["endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
-  $("caption").classList.add("hidden");
+  $("caption").classList.add("hidden"); $("qcard").classList.add("hidden"); $("progress").classList.add("hidden"); sceneEl.classList.remove("playing");
   $("startOverlay").classList.remove("hidden");
 }
 function startGame() {
-  order = mode.type === "daily" ? dailySet(DAY_NO) : packSet(mode.id);   // daily: new 12 each day, getting harder
+  order = mode.type === "daily" ? dailySet(DAY_NO, mode.part) : packSet(mode.id);   // two daily trails of 7, getting harder
   idx = 0; score = 0; best = 0; hit = new Set(); log = [];
   displayP = 0; targetP = 0; floats = []; confetti = []; resetCoins(); $("coins").textContent = 0; pendingPts = null;
   $("score").textContent = 0; $("qtotal").textContent = order.length;
   $("stageName").textContent = stageName(0); updateDistance(); $("bestChip").textContent = "—";
   ["startOverlay", "endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
-  $("caption").classList.remove("hidden");
+  $("caption").classList.remove("hidden"); $("qcard").classList.remove("hidden"); $("progress").classList.remove("hidden"); sceneEl.classList.add("playing");
+  $("pips").innerHTML = order.map(() => "<i></i>").join(""); $("qtotal2").textContent = order.length;
   showQuestion();
 }
 
 function showQuestion() {
   answered = false;
   const item = order[idx];
-  $("qnum").textContent = idx + 1;
+  $("qnum").textContent = idx + 1; $("qnum2").textContent = idx + 1;
+  [...$("pips").children].forEach((el, i) => el.classList.toggle("cur", i === idx));
+  const card = $("qcard"); card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
   $("question").textContent = item.q;
-  $("feedback").innerHTML = "think off the beaten path";
+  $("feedback").innerHTML = `<span class="hint">▲ rarer answers travel further ▲</span>`;
   const inp = $("typed"); inp.value = ""; inp.disabled = false; $("submitBtn").disabled = false;
   $("submitBtn").classList.remove("hidden"); inp.classList.remove("hidden"); $("nextBtn").classList.add("hidden");
   setTimeout(() => inp.focus(), 50);
@@ -718,10 +787,10 @@ function runTimer() {
   function tick(now) {
     if (answered) return;
     const e = now - shownAt, left = Math.max(0, LIMIT_MS - e);
-    bar.style.width = left / LIMIT_MS * 100 + "%";
-    bar.style.background = left > 5000 ? "var(--good)" : "var(--bad)";
-    zone.textContent = "⏱ " + Math.ceil(left / 1000) + "s";
-    zone.style.color = left > 5000 ? "var(--good)" : "var(--bad)";
+    const frac = left / LIMIT_MS, col = left > 5000 ? "var(--good)" : "var(--bad)";
+    bar.style.width = frac * 100 + "%"; bar.style.background = col;
+    zone.textContent = Math.ceil(left / 1000); zone.style.color = col;
+    const arc = $("ringArc"); arc.style.strokeDashoffset = (119.4 * (1 - frac)).toFixed(1); arc.style.stroke = col;
     if (e >= LIMIT_MS) return answer(null, "timeout");
     timerRaf = requestAnimationFrame(tick);
   }
@@ -826,7 +895,7 @@ function answer(hitAns, typed) {
   log.push({ q: item.q, typed: timeout ? "" : typed, matched: hitAns ? hitAns.a : null, s, timeout,
     top: item.answers.filter(x => x.s === 5).slice(0, 3).map(x => x.a) });
   $("typed").disabled = true; $("submitBtn").disabled = true;
-  const steps = Math.round(STEPS[s] * PER_ROUND / order.length);   // shorter packs take longer strides
+  const steps = Math.round(STEPS[s] * STEP_BASE / order.length);   // shorter packs take longer strides
   const pts = POINTS[s]; best = Math.max(best, s);
   log[log.length - 1].pts = pts;
   if (pendingPts) showPoints(pendingPts.pts, pendingPts.s);   // previous popup not shown yet
@@ -842,6 +911,7 @@ function answer(hitAns, typed) {
   if (!s) addFloat("?", "#ffab9f");
   $("bestChip").textContent = best ? LABELS[best] : "—";
   $("feedback").innerHTML = html;
+  { const pip = $("pips").children[idx]; if (pip) { pip.classList.remove("cur"); pip.classList.add("s" + s); } }
   walkTo(Math.min(GOAL, targetP + steps));
 
   const last = targetP >= GOAL || idx === order.length - 1;
@@ -864,13 +934,13 @@ function next() {
 }
 
 function endGame() {
-  $("caption").classList.add("hidden");
+  $("caption").classList.add("hidden"); $("qcard").classList.add("hidden"); $("progress").classList.add("hidden"); sceneEl.classList.remove("playing");
   $("endOverlay").classList.remove("hidden");
   const won = targetP >= GOAL;
   $("endCat").textContent = won ? "TRAIL COMPLETE" : "TRAIL ENDED";
   $("endTitle").textContent = won ? "You reached the cabin!" : "So close to the cabin";
   $("endScore").textContent = score + " PTS";
-  $("endRank").textContent = score >= 750 ? "🥇 TRAIL BLAZER" : score >= 450 ? "🥈 EXPLORER" : "🥉 WANDERER";
+  $("endRank").textContent = score >= 450 ? "🥇 TRAIL BLAZER" : score >= 260 ? "🥈 EXPLORER" : "🥉 WANDERER";
   // Today's players: simulated for the mockup (seeded by date) until scores are saved on a server
   const day = new Date().toISOString().slice(0, 10) + (mode.type === "pack" ? mode.id : "");
   const dr = rng([...day].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
@@ -891,13 +961,22 @@ function endGame() {
     (r.timeout ? `<span class="you">⌛ no answer</span>` : r.s ? `<span class="ans">${pips(r.s)} ${esc(r.typed)} · ${LABELS[r.s]} · +${r.pts} pts</span>`
       : `<span class="you">✖ ${esc(r.typed)} · off trail</span>`) +
     `<br><span class="you">mountaineer picks: ${r.top.map(esc).join(", ")}</span></div>`).join("");
-  $("endText").textContent = (won ? `Made it on question ${idx + 1} of ${order.length}.` : `You walked ${Math.round(targetP / 100 * TRAIL_M)}m of ${TRAIL_M}m.`) + ` 🪙 ${coinCount} coins.`;
+  if (mode.type === "daily") {
+    markDone(mode.part); refreshStartButton();
+    $("againBtn").textContent = mode.part === 1 ? "▶ TRAIL 2 · 7 MORE PROMPTS" : "↻ REPLAY TRAIL 2";
+    $("endCat").textContent = (won ? "TRAIL COMPLETE" : "TRAIL ENDED") + ` · TRAIL ${mode.part} OF 2`;
+  } else $("againBtn").textContent = "▶ HIKE AGAIN";
+  $("endText").textContent = (mode.type === "daily" && mode.part === 2 ? "Both of today's trails done: new ones tomorrow. " : "") + (won ? `Made it on question ${idx + 1} of ${order.length}.` : `You walked ${Math.round(targetP / 100 * TRAIL_M)}m of ${TRAIL_M}m.`) + ` 🪙 ${coinCount} coins.`;
 }
 
 $("trailNo").textContent = DAY_NO;
-$("againBtn").onclick = startGame;
+$("againBtn").onclick = () => {
+  if (mode.type === "daily" && mode.part === 1) mode = { type: "daily", part: 2 };
+  startGame();
+};
 $("menuBtn").onclick = showMenu;
-$("startBtn").onclick = () => { mode = { type: "daily" }; startGame(); };
+$("startBtn").onclick = () => { mode = { type: "daily", part: nextPart() || 1 }; startGame(); };
+refreshStartButton();
 $("packsBtn").onclick = () => { renderPacks(); $("startOverlay").classList.add("hidden"); $("packsOverlay").classList.remove("hidden"); };
 $("packsBack").onclick = showMenu;
 $("submitBtn").onclick = submitTyped;

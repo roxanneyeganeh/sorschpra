@@ -1,6 +1,6 @@
 # Sorschpra
 
-A daily trivia trail game. Answer 12 open-ended prompts a day (4 easy, 4 medium, 4 hard, picked by date from the POOL list); the less obvious your answer, the further your hiker runs toward the cabin.
+A daily trivia trail game. Two trails of 7 open-ended prompts a day (2 easy, 3 medium, 2 hard each, picked by date from the POOL list), plus themed packs; the less obvious your answer, the further your hiker runs toward the cabin.
 
 Single static page: `index.html`. No build step.
 
