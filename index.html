@@ -46,7 +46,7 @@
   /* Scene */
   .scene { position: absolute; inset: 0;
     box-shadow: 6px 6px 0 var(--shadow); overflow: hidden; background: #9fd4ee; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.07) 0 1px, transparent 1px 3px); }
 
@@ -186,7 +186,7 @@
   .shop { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
   .shopcard { background: #22362e; border: 2px solid #4d6c5f; padding: 6px; cursor: pointer; box-shadow: 3px 3px 0 var(--shadow); }
   .shopcard.sel { border-color: var(--sun); }
-  .shopcard .sw { height: 54px; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid var(--shadow); }
+  .shopcard .sw { position: static; width: 100%; height: auto; aspect-ratio: 200 / 125; display: block; image-rendering: pixelated; border: 2px solid var(--shadow); }
   .shopcard .sn { font-size: 15px; letter-spacing: 1px; margin-top: 4px; } .shopcard .sp { font-size: 14px; color: var(--muted); }
   .shopcard .sb { width: 100%; margin-top: 4px; font-family: var(--px); font-size: 16px; padding: 3px 0; cursor: pointer; background: var(--sun); color: var(--bg); border: 2px solid var(--shadow); }
   .shopcard .sb.on { background: #3b5a4c; color: var(--ink); }
@@ -265,15 +265,15 @@
           <div>📅 2 new trails of 7 prompts every day</div>
         </div>
         <button class="btn wide" id="startBtn">▶ TODAY'S TRAIL ◀</button>
-        <button class="btn wide ghost" id="packsBtn">🛒 TRAIL SHOP</button>
+        <button class="btn wide ghost" id="packsBtn">🏔 THEMED PACKS</button>
         <div class="tag" style="margin-top:8px">trail #<span id="trailNo">1</span> · think off the beaten path</div>
       </div>
     </div>
 
     <div class="overlay hidden" id="shopOverlay">
       <div class="panel">
-        <h2>Trail shop</h2>
-        <div class="tag">new looks for your hike · the questions stay the same</div>
+        <h2>Themed packs</h2>
+        <div class="tag">new trails to hike · the questions stay the same</div>
         <div class="shop" id="shopList"></div>
         <div class="tag" id="shopNote">tap a trail to preview it</div>
         <button class="btn wide ghost" id="shopBack">◀ BACK</button>
@@ -322,7 +322,7 @@ const titleEl = document.getElementById("title");
 /* ---------- Pixel scene: behind-the-hiker trail view ---------- */
 let W = 320; const CAM_FAR = 46, PW = 16, TRAVEL_PER_P = 0.6;
 let H = 220, HY = 88, FY = 160;
-const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const cv = document.getElementById("cv"); let ctx = cv.getContext("2d");
 const sceneEl = document.getElementById("scene"), capEl = document.getElementById("caption");
 function fit() {
   const vw = innerWidth, vh = innerHeight, scale = vw < 560 ? 2.6 : 4;
@@ -548,6 +548,40 @@ function addFloat(text, color) { floats.push({ text, color, x: W / 2, y: FY - 44
 function burst() {
   const cols = ["#ffd27a", "#9ff0c2", "#e0513f", "#ffffff", "#7fd6e0"];
   for (let i = 0; i < 100; i++) confetti.push({ x: rnd() * W, y: -rnd() * 80, vx: (rnd() - 0.5) * 0.6, vy: 0.5 + rnd() * 0.9, c: cols[i % cols.length] });
+}
+
+// Draw a still of the trail in a given theme onto a small canvas (used for the themed pack cards)
+function drawThumb(canvas, theme) {
+  const saved = { ctx, W, H, HY, FY, TH, travel, bend };
+  ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
+  W = canvas.width; H = canvas.height; HY = Math.round(H * 0.42); FY = Math.round(H * 0.9);
+  TH = theme; travel = 7.3; bend = 0.55;
+  const t = 4000;
+  drawSky(t); drawHorizon(); drawGround();
+  const items = [];
+  for (const tr of trees) {
+    const rz = (((tr.z - travel) % CAM_FAR) + CAM_FAR) % CAM_FAR;
+    if (rz < 0.7) continue;
+    items.push({ rz, draw: () => {
+      const h = tr.h / rz; if (h < 2 || (tr.bush && rz < 1.6)) return;
+      const x = W / 2 + offsetAt(rz) + tr.side * (PW + tr.x) / rz, base = rowY(rz);
+      const tc = TH.trees[rz > 14 ? 0 : rz > 5 ? 1 : 2];
+      if (tr.bush) bush(x, base, h * 0.22, tc[0], tc[1]); else tree(x, base, h, tc[0], tc[1]);
+    } });
+  }
+  drawCabinSprite(t, !!TH.lit);
+  items.push({ rz: 8, draw: () => sprite(cabinCv, 8, 3.2, 0) });
+  items.push({ rz: 1, draw: () => drawHiker(t, false) });
+  items.sort((a, b) => b.rz - a.rz).forEach(it => it.draw());
+  if (TH.fall !== "none") {
+    const r = rng(theme.name.length * 97);
+    for (let i = 0; i < 26; i++) {
+      const c = TH.fallColor[i % TH.fallColor.length], x = r() * W, y = r() * H;
+      if (TH.fall === "snow") px(x, y, 1, 1, c); else if (TH.fall === "petal") px(x, y, 2, 2, c); else if (i % 3 === 0) px(x, y, 2, 1, c);
+    }
+  }
+  if (TH.flies) for (let i = 0; i < 10; i++) px((i * 37) % W, HY + 6 + (i * 13) % (FY - HY - 10), 1, 1, "#fff59a");
+  ({ ctx, W, H, HY, FY, TH, travel, bend } = saved);
 }
 
 let displayP = 0, targetP = 0, walkFrom = 0, walkStart = 0, walkDur = 1;
@@ -1057,13 +1091,13 @@ function priceLabel(th) { return th.price ? "£" + th.price.toFixed(2) : "FREE";
 function renderShop() {
   $("shopList").innerHTML = THEME_ORDER.map(id => {
     const th = THEMES[id], has = owned.includes(id), on = equipped === id, previewing = TH === th;
-    const sw = `linear-gradient(to bottom, ${th.sky[0]} 0%, ${th.sky[5]} 52%, ${th.mtn[1]} 52%, ${th.mtn[1]} 60%, ${th.grass[0]} 60%, ${th.grass[1]} 100%)`;
     const label = on ? "✔ EQUIPPED" : has ? "USE" : "BUY " + priceLabel(th);
     return `<div class="shopcard${previewing ? " sel" : ""}" data-id="${id}">
-      <div class="sw" style="background:${sw}"><span>${th.icon}</span></div>
+      <canvas class="sw" width="200" height="125" data-thumb="${id}"></canvas>
       <div class="sn">${th.name}</div><div class="sp">${has ? "OWNED" : priceLabel(th)}</div>
       <button class="sb${on ? " on" : ""}" data-act="${id}">${label}</button></div>`;
   }).join("");
+  $("shopList").querySelectorAll("canvas[data-thumb]").forEach(c => drawThumb(c, THEMES[c.dataset.thumb]));
   $("shopList").querySelectorAll(".shopcard").forEach(c => c.onclick = e => {
     const id = c.dataset.id, th = THEMES[id];
     TH = th;                                                   // live preview behind the shop
