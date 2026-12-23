@@ -191,6 +191,38 @@
   .shopcard .sb { width: 100%; margin-top: 4px; font-family: var(--px); font-size: 16px; padding: 3px 0; cursor: pointer; background: var(--sun); color: var(--bg); border: 2px solid var(--shadow); }
   .shopcard .sb.on { background: #3b5a4c; color: var(--ink); }
   @media (max-width: 559px) { .shop { grid-template-columns: 1fr 1fr; } }
+
+  /* Burger + menu */
+  .leftcol { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .burger { position: absolute; z-index: 5; left: 16px; top: 100px; width: 48px; height: 40px; background: rgba(10,20,15,0.78); border: 2px solid #2c4639; box-shadow: 3px 3px 0 var(--shadow);
+    display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 11px; cursor: pointer; }
+  .burger i { display: block; height: 4px; background: var(--edge); }
+  .menu { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5,10,8,0.55); }
+  .mpanel { width: min(560px, 100%); max-height: calc(100% - 20px); overflow-y: auto; background: rgba(12,24,18,0.97); border: 3px solid #2c4639;
+    outline: 3px solid rgba(12,24,18,0.97); outline-offset: 3px; box-shadow: 8px 8px 0 rgba(0,0,0,0.4); padding: 18px 20px 20px; }
+  .mhead { display: flex; justify-content: space-between; align-items: flex-start; }
+  .mbrand { color: #7fd6e0; letter-spacing: 6px; font-size: 16px; }
+  .mtitle { font-size: 54px; line-height: 1; color: var(--sun); text-shadow: 3px 3px 0 var(--moss), 6px 6px 0 var(--shadow); }
+  .mclose { font-family: var(--px); font-size: 26px; width: 52px; height: 46px; background: var(--shadow); color: var(--ink); border: 3px solid #7fd6e0; cursor: pointer; }
+  .msec { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--muted); letter-spacing: 4px; font-size: 18px; }
+  .msec::after { content: ""; flex: 1; border-top: 2px dashed #2c4639; }
+  .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mtile { position: relative; font-family: var(--px); background: #142520; color: var(--ink); border: 3px solid #2c4639; box-shadow: 3px 3px 0 var(--shadow);
+    padding: 14px 6px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .mtile:hover { border-color: var(--edge); }
+  .mtile.hot { border-color: var(--sun); color: var(--sun); }
+  .mtile b { font-weight: 400; font-size: 30px; line-height: 1; height: 38px; display: flex; align-items: center; }
+  .mtile span { letter-spacing: 3px; font-size: 19px; }
+  .mtile em { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 12px; letter-spacing: 1px; background: #3b5a4c; padding: 0 4px; }
+  .mthumb { position: static; width: 60px; height: 38px; image-rendering: pixelated; border: 2px solid var(--shadow); }
+  .mrow { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px dashed #2c4639; font-size: 20px; }
+  .mrow b { font-weight: 400; color: var(--sun); }
+  .mlist { display: grid; gap: 8px; }
+  .mlist button { font-family: var(--px); font-size: 19px; text-align: left; background: #142520; color: var(--ink); border: 2px solid #2c4639; padding: 8px 12px; cursor: pointer; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px dashed #2c4639; font-size: 20px; cursor: pointer; }
+  .toggle input { width: 22px; height: 22px; accent-color: #ffd27a; }
+  .mtext { font-size: 19px; line-height: 1.3; }
+  @media (max-width: 559px) { .mtitle { font-size: 44px; } .mtile span { font-size: 16px; letter-spacing: 2px; } .burger { width: 42px; height: 36px; padding: 0 9px; left: 12px; top: 140px; } .playing .burger { top: 74px; } }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -226,14 +258,15 @@
     </header>
 
     <div class="hud" id="hud">
-      <div class="box"><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
-        <div class="mini"><span id="pct">0</span>% · 🪙 <span id="coins">0</span></div></div>
+      <div class="leftcol"><div class="box"><div class="lbl">DISTANCE</div><div class="val" id="dist">0m</div>
+        <div class="mini"><span id="pct">0</span>% · 🪙 <span id="coins">0</span></div></div></div>
       <div class="mid" id="stageName">FOREST EDGE</div>
       <div class="center hidden" id="progress"><div class="pips" id="pips"></div><div class="plbl">PROMPT <span id="qnum2">1</span> OF <span id="qtotal2">12</span></div></div>
       <div class="box right"><div class="lbl">SCORE</div><div class="val" id="scoreBox"><span id="score">0</span></div>
         <div class="mini">BEST <span id="bestChip">—</span></div></div>
     </div>
 
+    <button class="burger" id="burger" aria-label="Open menu"><i></i><i></i><i></i></button>
     <div class="toast" id="toast"></div>
     <div class="banner" id="banner"></div>
     <div class="points" id="points"></div>
@@ -277,6 +310,29 @@
         <div class="shop" id="shopList"></div>
         <div class="tag" id="shopNote">tap a trail to preview it</div>
         <button class="btn wide ghost" id="shopBack">◀ BACK</button>
+      </div>
+    </div>
+
+    <div class="menu hidden" id="menu">
+      <div class="mpanel">
+        <div class="mhead"><div><div class="mbrand">SORSCHPRA</div><div class="mtitle">MENU</div></div>
+          <button class="mclose" id="menuClose" aria-label="Close menu">X</button></div>
+        <div class="msec"><span>HIT THE TRAIL</span></div>
+        <div class="mgrid">
+          <button class="mtile" data-go="daily"><b>⛰</b><span>DAILY TRAIL</span></button>
+          <button class="mtile hot" data-go="unlimited"><b>∞</b><span>UNLIMITED</span></button>
+          <button class="mtile" data-go="packs"><canvas class="mthumb" width="60" height="38" id="menuThumb"></canvas><span>THEMED PACKS</span></button>
+          <button class="mtile" data-go="archive"><b>↺</b><span>ARCHIVE</span></button>
+          <button class="mtile" data-go="stats"><b>★</b><span>MY STATS</span></button>
+          <button class="mtile" data-go="friends"><b>☺☺</b><span>FRIENDS</span><em>SOON</em></button>
+          <button class="mtile" data-go="settings"><b>⚙</b><span>SETTINGS</span></button>
+          <button class="mtile" data-go="help"><b>?</b><span>HOW TO PLAY</span></button>
+        </div>
+        <div class="msub hidden" id="msub">
+          <div class="msec"><span id="msubTitle"></span></div>
+          <div id="msubBody"></div>
+          <button class="btn wide ghost" id="msubBack">◀ MENU</button>
+        </div>
       </div>
     </div>
 
@@ -658,7 +714,7 @@ function render(t) {
   });
   sparks = sparks.filter(k => k.life > 0);
   sparks.forEach(k => { k.x += k.vx; k.y += k.vy; k.vy += 0.08; k.life -= 0.03; px(k.x, k.y, 1, 1, "#fff1a8"); });
-  if (walking && dash) {
+  if (walking && dash && !settings.calm) {
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + t / 900, r0 = W * 0.35 + ((t / 3 + i * 37) % (W * 0.4));
@@ -865,7 +921,7 @@ function showMenu() {
   $("startOverlay").classList.remove("hidden");
 }
 function startGame() {
-  order = mode.type === "daily" ? dailySet(DAY_NO, mode.part) : packSet(mode.id);   // two daily trails of 7, getting harder
+  order = mode.type === "daily" ? dailySet(mode.day || DAY_NO, mode.part) : mode.type === "unlimited" ? unlimitedSet() : packSet(mode.id);   // two daily trails of 7, getting harder
   idx = 0; score = 0; best = 0; hit = new Set(); log = [];
   displayP = 0; targetP = 0; floats = []; confetti = []; resetCoins(); $("coins").textContent = 0; pendingPts = null;
   $("score").textContent = 0; $("qtotal").textContent = order.length;
@@ -896,6 +952,7 @@ function runTimer() {
   const bar = $("timerBar"), zone = $("zone");
   function tick(now) {
     if (answered) return;
+    if (paused) { timerRaf = requestAnimationFrame(tick); return; }
     const e = now - shownAt, left = Math.max(0, LIMIT_MS - e);
     const frac = left / LIMIT_MS, col = left > 5000 ? "var(--good)" : "var(--bad)";
     bar.style.width = frac * 100 + "%"; bar.style.background = col;
@@ -1017,7 +1074,7 @@ function answer(hitAns, typed) {
   else html = `<span class="${LABEL_CLASS[s]}">${pips(s)} ${LABELS[s]}${s === 5 ? "!" : "."} +${pts} pts</span>`;
   dash = s >= 4 ? 1 : 0;
   if (s) banner(LABELS[s] + (s === 5 ? "!" : ""), s);
-  if (s === 5) { sceneEl.classList.remove("shake"); void sceneEl.offsetWidth; sceneEl.classList.add("shake"); }
+  if (s === 5 && !settings.calm) { sceneEl.classList.remove("shake"); void sceneEl.offsetWidth; sceneEl.classList.add("shake"); }
   if (!s) addFloat("?", "#ffab9f");
   $("bestChip").textContent = best ? LABELS[best] : "—";
   $("feedback").innerHTML = html;
@@ -1071,7 +1128,13 @@ function endGame() {
     (r.timeout ? `<span class="you">⌛ no answer</span>` : r.s ? `<span class="ans">${pips(r.s)} ${esc(r.typed)} · ${LABELS[r.s]} · +${r.pts} pts</span>`
       : `<span class="you">✖ ${esc(r.typed)} · off trail</span>`) +
     `<br><span class="you">mountaineer picks: ${r.top.map(esc).join(", ")}</span></div>`).join("");
-  if (mode.type === "daily") {
+  recordStats(won);
+  if (mode.type === "daily" && mode.day && mode.day !== DAY_NO) {
+    $("againBtn").textContent = mode.part === 1 ? `▶ TRAIL #${mode.day} PART 2` : "↻ REPLAY";
+    $("endCat").textContent = `ARCHIVE · TRAIL #${mode.day} · PART ${mode.part}`;
+  } else if (mode.type === "unlimited") {
+    $("againBtn").textContent = "▶ ANOTHER TRAIL"; $("endCat").textContent = "UNLIMITED";
+  } else if (mode.type === "daily") {
     markDone(mode.part); refreshStartButton();
     $("againBtn").textContent = mode.part === 1 ? "▶ TRAIL 2 · 7 MORE PROMPTS" : "↻ REPLAY TRAIL 2";
     $("endCat").textContent = (won ? "TRAIL COMPLETE" : "TRAIL ENDED") + ` · TRAIL ${mode.part} OF 2`;
@@ -1079,9 +1142,79 @@ function endGame() {
   $("endText").textContent = (mode.type === "daily" && mode.part === 2 ? "Both of today's trails done: new ones tomorrow. " : "") + (won ? `Made it on question ${idx + 1} of ${order.length}.` : `You walked ${Math.round(targetP / 100 * TRAIL_M)}m of ${TRAIL_M}m.`) + ` 🪙 ${coinCount} coins.`;
 }
 
+
+/* ---------- Menu ---------- */
+let paused = false, pausedAt = 0;
+const settings = store.get("settings", { calm: false });
+let stats = store.get("stats", { played: 0, best: 0, mountaineers: 0, metres: 0, cabins: 0 });
+function recordStats(won) {
+  stats.played++; stats.best = Math.max(stats.best, score); stats.metres += Math.round(targetP / 100 * TRAIL_M);
+  stats.mountaineers += log.filter(r => r.s === 5).length; if (won) stats.cabins++;
+  store.set("stats", stats);
+}
+function unlimitedSet() {
+  const pick = [];
+  for (const [tier, n] of [[1, 2], [2, 3], [3, 2]]) {
+    const list = POOL.filter(q => q.t === tier);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    pick.push(...list.slice(0, n));
+  }
+  return pick;
+}
+function openMenu() {
+  if (!$("caption").classList.contains("hidden") && !answered) { paused = true; pausedAt = performance.now(); }
+  $("msub").classList.add("hidden"); document.querySelector(".mgrid").classList.remove("hidden");
+  drawThumb($("menuThumb"), THEMES[equipped]);
+  $("menu").classList.remove("hidden");
+}
+function closeMenu() {
+  $("menu").classList.add("hidden");
+  if (paused) { shownAt += performance.now() - pausedAt; paused = false; }
+}
+function sub(title, html) {
+  document.querySelector(".mgrid").classList.add("hidden");
+  $("msubTitle").textContent = title; $("msubBody").innerHTML = html; $("msub").classList.remove("hidden");
+}
+function launch(m) { paused = false; $("menu").classList.add("hidden"); mode = m; startGame(); }
+const MENU_ACTIONS = {
+  daily: () => launch({ type: "daily", part: nextPart() || 1 }),
+  unlimited: () => launch({ type: "unlimited" }),
+  packs: () => { paused = false; $("menu").classList.add("hidden"); showMenu(); renderShop(); $("startOverlay").classList.add("hidden"); $("shopOverlay").classList.remove("hidden"); },
+  archive: () => {
+    const days = []; for (let d = DAY_NO - 1; d >= Math.max(1, DAY_NO - 30); d--) days.push(d);
+    sub("ARCHIVE", days.length
+      ? `<div class="mlist">${days.map(d => `<button data-day="${d}">TRAIL #${d} · ${new Date((LAUNCH_DAY + d - 1) * 86400000).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</button>`).join("")}</div>`
+      : `<div class="mtext">Trail #1 is today's. Past trails will appear here from tomorrow, so you can catch up on any day you missed.</div>`);
+    $("msubBody").querySelectorAll("[data-day]").forEach(b => b.onclick = () => launch({ type: "daily", part: 1, day: +b.dataset.day }));
+  },
+  stats: () => sub("MY STATS", [
+    ["TRAILS HIKED", stats.played], ["CABINS REACHED", stats.cabins], ["BEST SCORE", stats.best + " pts"],
+    ["MOUNTAINEER ANSWERS", stats.mountaineers], ["DISTANCE WALKED", (stats.metres / 1000).toFixed(1) + " km"],
+    ["TRAILS OWNED", owned.length + " of " + THEME_ORDER.length]
+  ].map(([k, v]) => `<div class="mrow"><span>${k}</span><b>${v}</b></div>`).join("") + `<div class="tag" style="margin-top:8px">saved on this device</div>`),
+  friends: () => sub("FRIENDS", `<div class="mtext">Coming soon: add friends, compare today's trails and see who got the rarest answers.</div>`),
+  settings: () => {
+    sub("SETTINGS", `<label class="toggle"><span>Calm mode (no screen shake or speed lines)</span><input type="checkbox" id="setCalm" ${settings.calm ? "checked" : ""}></label>
+      <div class="mlist" style="margin-top:12px"><button id="setReset">Reset stats on this device</button></div>`);
+    $("setCalm").onchange = e => { settings.calm = e.target.checked; store.set("settings", settings); };
+    $("setReset").onclick = () => { stats = { played: 0, best: 0, mountaineers: 0, metres: 0, cabins: 0 }; store.set("stats", stats); $("setReset").textContent = "Stats reset"; };
+  },
+  help: () => sub("HOW TO PLAY", `<div class="mtext">
+    <p>Each prompt has lots of right answers. Type one before the 25 seconds run out.</p>
+    <p>🏔 The rarer your answer, the further your hiker runs:<br>MOUNTAINEER 100 pts · PATHFINDER 75 · TREKKER 50 · RAMBLER 25 · STROLLER 10 · OFF TRAIL 0</p>
+    <p>📅 Two new trails of 7 prompts every day. Reach the cabin to finish the trail.</p>
+    <p>🪙 Grab coins on the path for 5 pts each.</p>
+    <p>🏔 Themed packs give you new trails to hike, like snow, night or aurora.</p></div>`)
+};
+$("burger").onclick = openMenu;
+$("menuClose").onclick = closeMenu;
+$("menu").onclick = e => { if (e.target === $("menu")) closeMenu(); };
+$("msubBack").onclick = () => { $("msub").classList.add("hidden"); document.querySelector(".mgrid").classList.remove("hidden"); };
+document.querySelectorAll(".mtile").forEach(t => t.onclick = () => MENU_ACTIONS[t.dataset.go]());
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("menu").classList.contains("hidden")) closeMenu(); });
 $("trailNo").textContent = DAY_NO;
 $("againBtn").onclick = () => {
-  if (mode.type === "daily" && mode.part === 1) mode = { type: "daily", part: 2 };
+  if (mode.type === "daily" && mode.part === 1) mode = { ...mode, part: 2 };
   startGame();
 };
 $("menuBtn").onclick = showMenu;
