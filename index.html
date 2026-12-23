@@ -183,6 +183,14 @@
     .caption .typed { font-size: 22px; padding: 8px 10px; } .caption .btn { font-size: 22px; padding: 10px 12px; }
     .caption .answer-row { gap: 8px; }
   }
+  .shop { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+  .shopcard { background: #22362e; border: 2px solid #4d6c5f; padding: 6px; cursor: pointer; box-shadow: 3px 3px 0 var(--shadow); }
+  .shopcard.sel { border-color: var(--sun); }
+  .shopcard .sw { height: 54px; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid var(--shadow); }
+  .shopcard .sn { font-size: 15px; letter-spacing: 1px; margin-top: 4px; } .shopcard .sp { font-size: 14px; color: var(--muted); }
+  .shopcard .sb { width: 100%; margin-top: 4px; font-family: var(--px); font-size: 16px; padding: 3px 0; cursor: pointer; background: var(--sun); color: var(--bg); border: 2px solid var(--shadow); }
+  .shopcard .sb.on { background: #3b5a4c; color: var(--ink); }
+  @media (max-width: 559px) { .shop { grid-template-columns: 1fr 1fr; } }
   .hidden { display: none !important; }
   .mini { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
   #streakChip.fire { color: var(--sun); }
@@ -257,17 +265,18 @@
           <div>📅 2 new trails of 7 prompts every day</div>
         </div>
         <button class="btn wide" id="startBtn">▶ TODAY'S TRAIL ◀</button>
-        <button class="btn wide ghost" id="packsBtn">🎒 THEMED PACKS</button>
+        <button class="btn wide ghost" id="packsBtn">🛒 TRAIL SHOP</button>
         <div class="tag" style="margin-top:8px">trail #<span id="trailNo">1</span> · think off the beaten path</div>
       </div>
     </div>
 
-    <div class="overlay hidden" id="packsOverlay">
+    <div class="overlay hidden" id="shopOverlay">
       <div class="panel">
-        <h2>Themed packs</h2>
-        <div class="tag">pick a topic and run a whole trail on it</div>
-        <div class="packs" id="packList"></div>
-        <button class="btn wide ghost" id="packsBack">◀ BACK</button>
+        <h2>Trail shop</h2>
+        <div class="tag">new looks for your hike · the questions stay the same</div>
+        <div class="shop" id="shopList"></div>
+        <div class="tag" id="shopNote">tap a trail to preview it</div>
+        <button class="btn wide ghost" id="shopBack">◀ BACK</button>
       </div>
     </div>
 
@@ -347,27 +356,87 @@ for (const side of [-1, 1]) for (let z = 0.4; z < CAM_FAR; z += 0.9 + rnd() * 0.
   trees.push({ side, z, x: 6 + rnd() * 46, h: 60 + rnd() * 60, bush: rnd() < 0.25 });
 const clouds = [{ x: 10, y: 0.18, u: 4 }, { x: 120, y: 0.42, u: 3 }, { x: 205, y: 0.1, u: 5 }, { x: 300, y: 0.55, u: 3 }, { x: 400, y: 0.3, u: 4 }];
 const flies = Array.from({ length: 16 }, () => ({ x: rnd() * W, y: rnd(), ph: rnd() * 6 }));
-const leaves = Array.from({ length: 10 }, () => ({ x: rnd() * W, y: rnd() * 320, s: 0.2 + rnd() * 0.3, ph: rnd() * 6 }));
+const leaves = Array.from({ length: 40 }, () => ({ x: rnd() * W, y: rnd() * 320, s: 0.2 + rnd() * 0.3, ph: rnd() * 6 }));
 
 let travel = 0, bend = 0;
 const bendAt = tr => Math.sin(tr * 0.09) * 0.8 + Math.sin(tr * 0.031 + 1) * 0.6;
 const offsetAt = rz => bend * 55 * Math.pow(1 - 1 / Math.max(rz, 1), 2);
 const rowY = rz => HY + (FY - HY) / rz;
 
+// ---------- Trail themes (cosmetic looks sold in the Trail Shop) ----------
+const THEMES = {
+  forest: { name: "FOREST", price: 0, icon: "🌲",
+    sky: ["#8fcbe8", "#9fd4ee", "#b2ddf0", "#c5e6ef", "#d6ede8", "#e3f1df"], orb: "sun", cloud: ["#fff", "#dcebf3"],
+    mtn: ["#a9c9c6", "#86ae9f", "#5f8f74"], cap: "#eef6f5", grass: ["#5aa04f", "#529646"], path: ["#d4ae72", "#c99f62", "#a98450"],
+    water: ["#5bb3d9", "#8fd3f0"], trees: [["#7aa88f", "#8cb8a0"], ["#3d7a58", "#4f9068"], ["#1f5239", "#2c6a4b"]],
+    fall: "leaf", fallColor: ["#e9a23b"], dusk: true, bird: "#2b3a36" },
+  snow: { name: "SNOW TRAIL", price: 0.99, icon: "❄️",
+    sky: ["#a9c4d8", "#b8d0e0", "#c8dbe7", "#d6e4ec", "#e2ecf1", "#eef3f6"], orb: "pale", cloud: ["#f7fafc", "#dfe8ef"],
+    mtn: ["#e4ecf1", "#c9d7df", "#93abb6"], cap: "#ffffff", grass: ["#f4f8fb", "#e7eef3"], path: ["#cfd9e0", "#c2ccd4", "#a4b2bc"],
+    water: ["#bfe3f2", "#e2f4fb"], trees: [["#8fa9a0", "#eef4f6"], ["#3d6b58", "#eef4f6"], ["#1f4a39", "#f6f9fb"]],
+    fall: "snow", fallColor: ["#ffffff"], dusk: false, bird: "#4a5a66" },
+  night: { name: "NIGHT TRAIL", price: 0.99, icon: "🌙",
+    sky: ["#0b1030", "#111a40", "#17234f", "#1d2c5c", "#243566", "#2b3d6e"], orb: "moon", cloud: ["#3a4a70", "#2e3c5e"],
+    mtn: ["#2a3a5c", "#22304d", "#1b2a3f"], cap: "#5a6c8f", grass: ["#1f3b2c", "#1b3527"], path: ["#6b5a44", "#5f503c", "#4a3d2e"],
+    water: ["#2a4f7a", "#3d6a9a"], trees: [["#2b4a45", "#34574f"], ["#1c3a2e", "#24463a"], ["#0f261d", "#163126"]],
+    fall: "none", fallColor: [], dusk: false, stars: true, flies: true, lit: true, bird: null },
+  aurora: { name: "AURORA TRAIL", price: 1.99, icon: "🌌",
+    sky: ["#060b1f", "#0a1430", "#0e1c3d", "#13264a", "#1a3153", "#223b5c"], orb: "moon", cloud: ["#24345a", "#1c2a4a"],
+    mtn: ["#3a4f6b", "#2c3e58", "#1e2c40"], cap: "#c9d6e6", grass: ["#c9d6e6", "#bccbdd"], path: ["#9aa9bd", "#8e9db2", "#76859a"],
+    water: ["#2a4f7a", "#4d78a6"], trees: [["#2c4a52", "#c9d6e6"], ["#163a33", "#d6e2ee"], ["#0c2520", "#e4ecf4"]],
+    fall: "snow", fallColor: ["#e8f0ff"], dusk: false, stars: true, aurora: true, lit: true, bird: null },
+  spring: { name: "SPRING TRAIL", price: 0.99, icon: "🌸",
+    sky: ["#7cc7f0", "#92d1f3", "#a8dbf5", "#bfe5f6", "#d4eef5", "#e6f6f0"], orb: "sun", cloud: ["#fff", "#e3f1f8"],
+    mtn: ["#a5cfb4", "#7fb98f", "#6aa77c"], cap: "#f3fbf6", grass: ["#7cc75c", "#72bb53"], path: ["#dcb97f", "#d1ac70", "#b18c55"],
+    water: ["#5bc0e3", "#9be0f5"], trees: [["#f3b6cc", "#fbd3e0"], ["#e88fb0", "#f7c0d3"], ["#3f8a55", "#53a56a"]],
+    fall: "petal", fallColor: ["#f7b6cc", "#ffd6e4", "#ffffff"], dusk: false, bird: "#3b4a44" },
+  autumn: { name: "AUTUMN TRAIL", price: 0.99, icon: "🍁",
+    sky: ["#8fc1df", "#a6cbe0", "#bdd5df", "#d3dcd8", "#e3dfcf", "#efe1c4"], orb: "sun", cloud: ["#fff8ee", "#ecdcc6"],
+    mtn: ["#b9b49b", "#9d9a7e", "#8a7a52"], cap: "#f4efe4", grass: ["#9aa64f", "#8f9a48"], path: ["#c9a26a", "#bd965e", "#9a7646"],
+    water: ["#6aa8c8", "#9cc9de"], trees: [["#d9a05b", "#e8bb7a"], ["#c4602d", "#de7c3f"], ["#7a3418", "#9c4422"]],
+    fall: "leaf", fallColor: ["#e07a2e", "#c9452b", "#e9b13b"], dusk: true, bird: "#3a2f28" }
+};
+const THEME_ORDER = ["forest", "snow", "night", "aurora", "spring", "autumn"];
+const store = { get(k, d) { try { const v = localStorage.getItem("sorschpra-" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sorschpra-" + k, JSON.stringify(v)); } catch (e) {} } };
+let owned = store.get("owned", ["forest"]), equipped = store.get("equipped", "forest");
+if (!THEMES[equipped] || !owned.includes(equipped)) equipped = "forest";
+let TH = THEMES[equipped];
+const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), ph: Math.random() * 6 }));
+
 function disc(cx, cy, r, c) { ctx.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const hw = Math.floor(Math.sqrt(r * r - dy * dy)); ctx.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); } }
 function cloud(x, y, u) {
-  px(x + u * 2, y, u * 3, u, "#fff"); px(x + u, y + u, u * 6, u, "#fff"); px(x, y + u * 2, u * 8, u, "#fff"); px(x, y + u * 3 - 1, u * 8, 1, "#dcebf3");
+  const c = TH.cloud[0]; px(x + u * 2, y, u * 3, u, c); px(x + u, y + u, u * 6, u, c); px(x, y + u * 2, u * 8, u, c); px(x, y + u * 3 - 1, u * 8, 1, TH.cloud[1]);
 }
 function drawSky(t) {
-  const bands = ["#8fcbe8", "#9fd4ee", "#b2ddf0", "#c5e6ef", "#d6ede8", "#e3f1df"];
+  const bands = TH.sky;
   const bh = Math.ceil(HY / bands.length);
   bands.forEach((c, i) => {
     px(0, i * bh, W, bh, c);
     if (i < bands.length - 1) { ctx.fillStyle = bands[i + 1]; for (let x = 0; x < W; x += 2) { ctx.fillRect(x, i * bh + bh - 2, 1, 1); ctx.fillRect(x + 1, i * bh + bh - 1, 1, 1); } }
   });
-  ctx.globalAlpha = 0.25 + 0.05 * Math.sin(t / 600); const sx = Math.round(W * 0.8), sy = Math.round(HY * 0.42);
-  disc(sx, sy, 17, "#fff3c4"); ctx.globalAlpha = 1;
-  disc(sx, sy, 11, "#ffe48a"); disc(sx - 2, sy - 2, 7, "#fff0b5");
+  if (TH.stars) stars.forEach(st => { if (Math.sin(t / 500 + st.ph) > -0.3) px(st.x * W, st.y * HY * 0.85, 1, 1, Math.sin(t / 700 + st.ph) > 0.7 ? "#ffffff" : "#b9c6e8"); });
+  if (TH.aurora) {
+    const cols = ["rgba(92,242,168,", "rgba(120,220,255,", "rgba(168,121,255,"];
+    for (let x = 0; x < W; x++) {
+      for (let k = 0; k < 3; k++) {
+        const base = HY * (0.48 + k * 0.1) + Math.sin(x / (28 + k * 9) + t / (1400 + k * 300) + k) * 9 + Math.sin(x / 11 + t / 900) * 2;
+        const len = 14 + 10 * Math.sin(x / 17 + t / 1100 + k * 2);
+        ctx.fillStyle = cols[k] + (0.10 + 0.08 * Math.sin(x / 9 + t / 600 + k)).toFixed(3) + ")";
+        ctx.fillRect(x, Math.round(base), 1, Math.max(2, Math.round(len)));
+      }
+    }
+  }
+  const sx = Math.round(W * 0.8), sy = Math.round(HY * 0.42);
+  if (TH.orb === "moon") {
+    ctx.globalAlpha = 0.18; disc(sx, sy, 15, "#dfe6ff"); ctx.globalAlpha = 1;
+    disc(sx, sy, 9, "#eef2ff"); px(sx - 3, sy - 2, 2, 2, "#cfd6ee"); px(sx + 2, sy + 2, 3, 2, "#cfd6ee"); px(sx + 1, sy - 5, 1, 1, "#cfd6ee");
+  } else if (TH.orb === "pale") {
+    ctx.globalAlpha = 0.3; disc(sx, sy, 15, "#ffffff"); ctx.globalAlpha = 1; disc(sx, sy, 9, "#fdfbf0");
+  } else {
+    ctx.globalAlpha = 0.25 + 0.05 * Math.sin(t / 600); disc(sx, sy, 17, "#fff3c4"); ctx.globalAlpha = 1;
+    disc(sx, sy, 11, "#ffe48a"); disc(sx - 2, sy - 2, 7, "#fff0b5");
+  }
   clouds.forEach(c => { const x = ((c.x - bend * 20 + t * 0.004) % (W + 60) + W + 60) % (W + 60) - 40; cloud(x, Math.round(c.y * HY * 0.7), c.u); });
 }
 function drawHorizon() {
@@ -375,14 +444,14 @@ function drawHorizon() {
   for (let x = 0; x < W; x++) {
     const wx = x - sh * 0.6;
     const m1 = HY - 30 + 12 * Math.abs(Math.sin(wx / 41)) + 5 * Math.sin(wx / 13);
-    px(x, m1, 1, HY - m1, "#a9c9c6");
-    if (Math.abs(Math.sin(wx / 41)) < 0.12) px(x, m1, 1, 2, "#eef6f5");
+    px(x, m1, 1, HY - m1, TH.mtn[0]);
+    if (Math.abs(Math.sin(wx / 41)) < 0.12) px(x, m1, 1, 2, TH.cap);
     const wx2 = x - sh * 0.85;
     const m2 = HY - 16 + 7 * Math.abs(Math.sin(wx2 / 23 + 1)) + 3 * Math.sin(wx2 / 7);
-    px(x, m2, 1, HY - m2, "#86ae9f");
+    px(x, m2, 1, HY - m2, TH.mtn[1]);
     const wx3 = x - sh;
     const tri = 7 - Math.abs(((Math.round(wx3) % 7) + 7) % 7 - 3) * 1.8;
-    px(x, HY - tri - 1, 1, tri + 2, "#5f8f74");
+    px(x, HY - tri - 1, 1, tri + 2, TH.mtn[2]);
   }
 }
 function drawGround() {
@@ -390,15 +459,15 @@ function drawGround() {
     const rz = (FY - HY) / Math.max(0.5, y - HY);
     const stripe = Math.floor((rz + travel) * 1.4) % 2 === 0;
     const half = PW / rz, cx = W / 2 + offsetAt(rz);
-    px(0, y, W, 1, stripe ? "#5aa04f" : "#529646");
+    px(0, y, W, 1, stripe ? TH.grass[0] : TH.grass[1]);
     const az = rz + travel;
     if (Math.abs(az - CREEK_Z) < 0.45) {
-      px(0, y, W, 1, (Math.floor(az * 12 + performance.now() / 180) % 3) ? "#5bb3d9" : "#8fd3f0");
+      px(0, y, W, 1, (Math.floor(az * 12 + performance.now() / 180) % 3) ? TH.water[0] : TH.water[1]);
       px(cx - half - 2, y, half * 2 + 4, 1, Math.floor(az * 14) % 2 ? "#8a5a32" : "#a06a3c");
       continue;
     }
-    px(cx - half - 1, y, half * 2 + 2, 1, "#a98450");
-    px(cx - half, y, half * 2, 1, stripe ? "#d4ae72" : "#c99f62");
+    px(cx - half - 1, y, half * 2 + 2, 1, TH.path[2]);
+    px(cx - half, y, half * 2, 1, stripe ? TH.path[0] : TH.path[1]);
     if (rz < 6 && Math.floor((rz + travel) * 5) % 7 === 0) px(cx - half * 0.4, y, 1, 1, "#9a7a4c");
     if (rz < 8 && Math.floor((rz + travel) * 3) % 5 === 0) { px(cx - half - 6 / rz - 3, y, 1, 1, "#f5e17a"); px(cx + half + 9 / rz + 2, y, 1, 1, "#f7a8c0"); }
   }
@@ -508,8 +577,9 @@ function render(t) {
       const h = tr.h / rz; if (h < 2 || (tr.bush && rz < 1.6)) return;
       const x = W / 2 + offsetAt(rz) + tr.side * (PW + tr.x) / rz, base = rowY(rz);
       const far = rz > 14, mid = rz > 5;
-      if (tr.bush) bush(x, base, h * 0.22, far ? "#7aa88f" : mid ? "#4f9068" : "#2f6b4f", far ? "#8cb8a0" : "#62a57a");
-      else tree(x, base, h, far ? "#7aa88f" : mid ? "#3d7a58" : "#1f5239", far ? "#8cb8a0" : mid ? "#4f9068" : "#2c6a4b");
+      const tc = TH.trees[far ? 0 : mid ? 1 : 2];
+      if (tr.bush) bush(x, base, h * 0.22, tc[0], tc[1]);
+      else tree(x, base, h, tc[0], tc[1]);
     } });
   });
   [25, 50, 75].forEach(pct => {
@@ -517,7 +587,7 @@ function render(t) {
     if (rz > 0.4 && rz < CAM_FAR) items.push({ rz, draw: () => sprite(signSprite(pct, p >= pct), rz, 1.6, PW + 14) });
   });
   const crz = CABIN_Z - travel;
-  drawCabinSprite(t, p > 60);
+  drawCabinSprite(t, p > 60 || TH.lit);
   items.push({ rz: crz, draw: () => sprite(cabinCv, crz, 3.2, 0) });
   decor.forEach(d => {
     let rz = d.z - travel;
@@ -550,7 +620,7 @@ function render(t) {
   birds.forEach(b => {
     b.x += b.sp; if (b.x > W + 10) { b.x = -10; b.y = 0.15 + rnd() * 0.45; }
     const by = Math.round(b.y * HY), fl = Math.floor(t / 180 + b.x) % 2;
-    px(b.x - 2, by - fl, 2, 1, "#2b3a36"); px(b.x, by, 1, 1, "#2b3a36"); px(b.x + 1, by - fl, 2, 1, "#2b3a36");
+    if (TH.bird) { px(b.x - 2, by - fl, 2, 1, TH.bird); px(b.x, by, 1, 1, TH.bird); px(b.x + 1, by - fl, 2, 1, TH.bird); }
   });
   sparks = sparks.filter(k => k.life > 0);
   sparks.forEach(k => { k.x += k.vx; k.y += k.vy; k.vy += 0.08; k.life -= 0.03; px(k.x, k.y, 1, 1, "#fff1a8"); });
@@ -562,11 +632,16 @@ function render(t) {
       ctx.fillRect(Math.round(x), Math.round(y), Math.round(Math.cos(a) * 6) || 1, 1);
     }
   }
-  leaves.forEach(l => { l.y += l.s + (walking ? 0.8 : 0); l.x += Math.sin(t / 700 + l.ph) * 0.3; if (l.y > H) { l.y = -4; l.x = rnd() * W; } px(l.x, l.y, 2, 1, "#e9a23b"); });
+  leaves.forEach(l => { l.y += l.s + (walking ? 0.8 : 0); l.x += Math.sin(t / 700 + l.ph) * 0.3; if (l.y > H) { l.y = -4; l.x = rnd() * W; }
+    if (TH.fall === "none" || (TH.fall === "leaf" && l.ph > 1.8)) return;
+    const c = TH.fallColor[Math.floor(l.ph * 10) % TH.fallColor.length];
+    if (TH.fall === "snow") px(l.x, l.y, 1, 1, c); else if (TH.fall === "petal") px(l.x, l.y, 2, 2, c); else px(l.x, l.y, 2, 1, c); });
   const dusk = p / 100;
-  ctx.fillStyle = `rgba(255,120,70,${(dusk * 0.18).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = `rgba(60,30,90,${(Math.max(0, dusk - 0.5) * 0.3).toFixed(3)})`; ctx.fillRect(0, 0, W, HY);
-  if (p > 50) flies.forEach(f => { if (Math.sin(t / 300 + f.ph) > 0.3) px(f.x / 320 * W + Math.sin(t / 900 + f.ph) * 4, HY - 10 + f.y * (FY - HY), 1, 1, "#fff59a"); });
+  if (TH.dusk) {
+    ctx.fillStyle = `rgba(255,120,70,${(dusk * 0.18).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(60,30,90,${(Math.max(0, dusk - 0.5) * 0.3).toFixed(3)})`; ctx.fillRect(0, 0, W, HY);
+  }
+  if (p > 50 || TH.flies) flies.forEach(f => { if (Math.sin(t / 300 + f.ph) > 0.3) px(f.x / 320 * W + Math.sin(t / 900 + f.ph) * 4, HY - 10 + f.y * (FY - HY), 1, 1, "#fff59a"); });
 
   ctx.font = "14px VT323"; ctx.textAlign = "center";
   floats = floats.filter(fl => fl.life > 0);
@@ -751,7 +826,7 @@ function renderPacks() {
 }
 function showMenu() {
   refreshStartButton();
-  ["endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
+  ["endOverlay", "shopOverlay"].forEach(id => $(id).classList.add("hidden"));
   $("caption").classList.add("hidden"); $("qcard").classList.add("hidden"); $("progress").classList.add("hidden"); sceneEl.classList.remove("playing");
   $("startOverlay").classList.remove("hidden");
 }
@@ -761,7 +836,8 @@ function startGame() {
   displayP = 0; targetP = 0; floats = []; confetti = []; resetCoins(); $("coins").textContent = 0; pendingPts = null;
   $("score").textContent = 0; $("qtotal").textContent = order.length;
   $("stageName").textContent = stageName(0); updateDistance(); $("bestChip").textContent = "—";
-  ["startOverlay", "endOverlay", "packsOverlay"].forEach(id => $(id).classList.add("hidden"));
+  ["startOverlay", "endOverlay", "shopOverlay"].forEach(id => $(id).classList.add("hidden"));
+  TH = THEMES[equipped];
   $("caption").classList.remove("hidden"); $("qcard").classList.remove("hidden"); $("progress").classList.remove("hidden"); sceneEl.classList.add("playing");
   $("pips").innerHTML = order.map(() => "<i></i>").join(""); $("qtotal2").textContent = order.length;
   showQuestion();
@@ -977,8 +1053,33 @@ $("againBtn").onclick = () => {
 $("menuBtn").onclick = showMenu;
 $("startBtn").onclick = () => { mode = { type: "daily", part: nextPart() || 1 }; startGame(); };
 refreshStartButton();
-$("packsBtn").onclick = () => { renderPacks(); $("startOverlay").classList.add("hidden"); $("packsOverlay").classList.remove("hidden"); };
-$("packsBack").onclick = showMenu;
+function priceLabel(th) { return th.price ? "£" + th.price.toFixed(2) : "FREE"; }
+function renderShop() {
+  $("shopList").innerHTML = THEME_ORDER.map(id => {
+    const th = THEMES[id], has = owned.includes(id), on = equipped === id, previewing = TH === th;
+    const sw = `linear-gradient(to bottom, ${th.sky[0]} 0%, ${th.sky[5]} 52%, ${th.mtn[1]} 52%, ${th.mtn[1]} 60%, ${th.grass[0]} 60%, ${th.grass[1]} 100%)`;
+    const label = on ? "✔ EQUIPPED" : has ? "USE" : "BUY " + priceLabel(th);
+    return `<div class="shopcard${previewing ? " sel" : ""}" data-id="${id}">
+      <div class="sw" style="background:${sw}"><span>${th.icon}</span></div>
+      <div class="sn">${th.name}</div><div class="sp">${has ? "OWNED" : priceLabel(th)}</div>
+      <button class="sb${on ? " on" : ""}" data-act="${id}">${label}</button></div>`;
+  }).join("");
+  $("shopList").querySelectorAll(".shopcard").forEach(c => c.onclick = e => {
+    const id = c.dataset.id, th = THEMES[id];
+    TH = th;                                                   // live preview behind the shop
+    if (e.target.dataset.act) {
+      if (!owned.includes(id)) {
+        // Mock checkout for the prototype: unlocks in this browser only, no payment is taken.
+        owned.push(id); store.set("owned", owned);
+        $("shopNote").textContent = `Test unlock of ${th.name}: no payment taken. Real payments come later.`;
+      } else $("shopNote").textContent = `${th.name} equipped.`;
+      equipped = id; store.set("equipped", id);
+    } else $("shopNote").textContent = owned.includes(id) ? `Previewing ${th.name}` : `Previewing ${th.name} · ${priceLabel(th)}`;
+    renderShop();
+  });
+}
+$("packsBtn").onclick = () => { renderShop(); $("startOverlay").classList.add("hidden"); $("shopOverlay").classList.remove("hidden"); };
+$("shopBack").onclick = () => { TH = THEMES[equipped]; $("shopNote").textContent = "tap a trail to preview it"; showMenu(); };
 $("submitBtn").onclick = submitTyped;
 $("nextBtn").onclick = next;
 $("typed").addEventListener("keydown", e => { if (e.key === "Enter") submitTyped(); });
